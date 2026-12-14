@@ -1,0 +1,11 @@
+## Interface: 11400
+## Title: One4All
+## Version: 1.0.0
+## Author: smir4ge
+## Notes: Enhanced nameplates for WoW Forever - Aggro %, Health numbers/%, stackable combat nameplates
+## SavedVariables: One4AllDB
+
+One4All.toc
+Core.lua
+Nameplates.lua
+Config.lua
