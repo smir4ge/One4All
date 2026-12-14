@@ -40,7 +40,8 @@ end
 local function CreateAggroText(nameplate)
     if nameplate.One4AllAggroText then return end
     
-    local text = nameplate:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local font = db.nameplateFont or "GameFontNormalSmall"
+    local text = nameplate:CreateFontString(nil, "OVERLAY", font)
     text:SetPoint("BOTTOM", nameplate, "TOP", 0, 2)
     text:SetTextColor(1, 1, 1)
     text:SetShadowOffset(1, -1)
@@ -52,7 +53,8 @@ end
 local function CreateHealthText(nameplate)
     if nameplate.One4AllHealthText then return end
     
-    local text = nameplate:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local font = db.nameplateFont or "GameFontNormalSmall"
+    local text = nameplate:CreateFontString(nil, "OVERLAY", font)
     text:SetPoint("TOP", nameplate, "BOTTOM", 0, -2)
     text:SetTextColor(1, 1, 1)
     text:SetShadowOffset(1, -1)
@@ -60,9 +62,28 @@ local function CreateHealthText(nameplate)
     nameplate.One4AllHealthText = text
 end
 
+-- Check if we should show info for this unit
+local function ShouldShowForUnit(unit)
+    if not db.showOnFriendly then
+        -- Default: only enemies
+        return UnitCanAttack("player", unit)
+    else
+        -- Show for all units (friendly + enemy)
+        return UnitExists(unit) and not UnitIsDead(unit)
+    end
+end
+
+-- Check if we should show info based on combat state
+local function ShouldShowInCombat()
+    if db.onlyInCombat then
+        return inCombat
+    end
+    return true
+end
+
 -- Update aggro display
 local function UpdateAggroDisplay(nameplate, unit)
-    if not db.showAggroPercent then
+    if not db.showAggroPercent or not ShouldShowInCombat() then
         if nameplate.One4AllAggroText then
             nameplate.One4AllAggroText:Hide()
         end
@@ -74,6 +95,10 @@ local function UpdateAggroDisplay(nameplate, unit)
     
     if threatPct > 0 then
         local r, g, b = GetThreatColor(threatPct)
+        -- Override with custom color if not using threat-based coloring
+        if db.aggroTextColor and not db.useThreatColors then
+            r, g, b = unpack(db.aggroTextColor)
+        end
         nameplate.One4AllAggroText:SetTextColor(r, g, b)
         nameplate.One4AllAggroText:SetFormattedText("Aggro: %.0f%%", threatPct)
         nameplate.One4AllAggroText:Show()
@@ -84,7 +109,7 @@ end
 
 -- Update health display
 local function UpdateHealthDisplay(nameplate, unit)
-    if not (db.showHealthNumbers or db.showHealthPercent) then
+    if not (db.showHealthNumbers or db.showHealthPercent) or not ShouldShowInCombat() then
         if nameplate.One4AllHealthText then
             nameplate.One4AllHealthText:Hide()
         end
@@ -104,6 +129,14 @@ local function UpdateHealthDisplay(nameplate, unit)
             table.insert(parts, string.format("(%.0f%%)", (current / max) * 100))
         end
         nameplate.One4AllHealthText:SetText(table.concat(parts, " "))
+        
+        -- Apply custom color
+        if db.healthTextColor then
+            nameplate.One4AllHealthText:SetTextColor(unpack(db.healthTextColor))
+        else
+            nameplate.One4AllHealthText:SetTextColor(1, 1, 1)
+        end
+        
         nameplate.One4AllHealthText:Show()
     else
         nameplate.One4AllHealthText:Hide()
@@ -135,12 +168,12 @@ local function StackNameplates()
         return
     end
     
-    -- Collect visible enemy nameplates
+    -- Collect visible nameplates (filter by settings)
     local visiblePlates = {}
     for _, frame in pairs(nameplateFrames) do
         if frame:IsShown() and frame.UnitFrame and frame.UnitFrame.unit then
             local unit = frame.UnitFrame.unit
-            if UnitCanAttack("player", unit) and not UnitIsDead(unit) then
+            if ShouldShowForUnit(unit) and not UnitIsDead(unit) then
                 table.insert(visiblePlates, frame)
             end
         end
@@ -170,15 +203,20 @@ local function StackNameplates()
         end
     end
     
-    -- Make nameplates clickable (enable mouse)
+    -- Make nameplates clickable (enable mouse) if clickThrough enabled
     for _, frame in pairs(visiblePlates) do
         if frame.UnitFrame then
-            frame.UnitFrame:EnableMouse(true)
-            frame.UnitFrame:SetScript("OnMouseDown", function(self, button)
-                if button == "LeftButton" and self.unit then
-                    TargetUnit(self.unit)
-                end
-            end)
+            if db.clickThrough then
+                frame.UnitFrame:EnableMouse(true)
+                frame.UnitFrame:SetScript("OnMouseDown", function(self, button)
+                    if button == "LeftButton" and self.unit then
+                        TargetUnit(self.unit)
+                    end
+                end)
+            else
+                frame.UnitFrame:EnableMouse(false)
+                frame.UnitFrame:SetScript("OnMouseDown", nil)
+            end
         end
     end
 end
@@ -229,7 +267,7 @@ function Nameplates:UpdateNameplate(nameplateUnitToken)
     if not nameplate or not nameplate.UnitFrame or not nameplate.UnitFrame.unit then return end
     
     local unit = nameplate.UnitFrame.unit
-    if not UnitCanAttack("player", unit) then return end -- Only enemies
+    if not ShouldShowForUnit(unit) then return end
     
     UpdateAggroDisplay(nameplate, unit)
     UpdateHealthDisplay(nameplate, unit)
@@ -329,7 +367,7 @@ function Nameplates:Disable()
 end
 
 function Nameplates:IsEnabled()
-    return db and (db.showAggroPercent or db.showHealthNumbers or db.showHealthPercent or db.stackNameplates)
+    return addon.db.profile.enabled and db and (db.showAggroPercent or db.showHealthNumbers or db.showHealthPercent or db.stackNameplates)
 end
 
 -- Config getters/setters for external config UI
