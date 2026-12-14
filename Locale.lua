@@ -18,6 +18,7 @@ L["Debuffs"] = "Debuffs"
 L["AH Scanner"] = "AH Scanner"
 L["MoveMode"] = "Bewegungsmodus"
 L["DamageMeter"] = "Schadensanzeige"
+L["BookTracker"] = "Buch-Tracker"
 
 -- Nameplates Tab
 L["Display"] = "Anzeige"
@@ -195,6 +196,30 @@ L["Detail"] = "Details"
 L["Detail view"] = "Detailansicht"
 L["Damage Meter reset"] = "Schadensanzeige zurückgesetzt"
 L["Fight History"] = "Kampfverlauf"
+
+-- BookTracker Tab
+L["Enable BookTracker"] = "Buch-Tracker aktivieren"
+L["Enable BookTracker Tooltip"] = "Aktiviert den Buch-Tracker mit Fundort-Anzeige und Routenplanung"
+L["Show Map Pins"] = "Karten-Markierungen anzeigen"
+L["Show Map Pins Tooltip"] = "Zeigt Markierungen für noch nicht gefundene Bücher auf der Weltkarte"
+L["Show Minimap Pins"] = "Minimap-Markierungen anzeigen"
+L["Show Minimap Pins Tooltip"] = "Zeigt Markierungen für Bücher in der aktuellen Zone auf der Minimap"
+L["Show Route"] = "Route anzeigen"
+L["Show Route Tooltip"] = "Zeigt die optimale Route zu den verbleibenden Büchern auf der Karte"
+L["Book List"] = "Buch-Liste"
+L["Open Book Tracker"] = "Buch-Tracker öffnen"
+L["Toggle Route"] = "Route umschalten"
+L["Category"] = "Kategorie"
+L["Books Found"] = "Gefundene Bücher"
+
+-- Categories
+L["All"] = "Alle"
+L["Lore"] = "Wissenswertes"
+L["History"] = "Geschichte"
+L["Nature"] = "Natur"
+L["Profession"] = "Berufe"
+L["Class"] = "Klasse"
+L["Rare"] = "Selten"
 
 -- Aggro Tab
 L["Low Threshold"] = "Niedriger Schwellenwert (%)"

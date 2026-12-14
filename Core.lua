@@ -4,7 +4,7 @@ addon = addon or {}
 _G[addonName] = addon
 
 addon.name = "One4All"
-addon.version = "1.5.0"
+addon.version = "1.6.0"
 addon.events = CreateFrame("Frame")
 
 -- Castbar defaults (defined here to avoid circular dependency)
@@ -109,6 +109,15 @@ local damageMeterDefaults = {
     },
 }
 
+-- BookTracker defaults
+local bookTrackerDefaults = {
+    enabled = true,
+    showMapPins = true,
+    showMinimapPins = true,
+    showRoute = false,
+    foundBooks = {},
+}
+
 -- Default settings
 addon.defaults = {
     profile = {
@@ -154,6 +163,7 @@ addon.defaults = {
         ahScanner = ahScannerDefaults,
         moveMode = moveModeDefaults,
         damageMeter = damageMeterDefaults,
+        bookTracker = bookTrackerDefaults,
     }
 }
 
@@ -231,6 +241,7 @@ function addon:SwitchToCharSpecProfile()
         if self.AHScanner then self.AHScanner:RefreshAll() end
         if self.MoveMode then self.MoveMode:RefreshAll() end
         if self.DamageMeter then self.DamageMeter:RefreshWindow() end
+        if self.BookTracker then self.BookTracker:RefreshBookList() end
         if self.Options then self.Options:RefreshAllTabs() end
     end
 end
@@ -371,5 +382,9 @@ function addon:EnableModules()
     -- Initialize DamageMeter module
     if self.DamageMeter and self.DamageMeter.Enable then
         self.DamageMeter:Enable()
+    end
+    -- Initialize BookTracker module
+    if self.BookTracker and self.BookTracker.Enable then
+        self.BookTracker:Enable()
     end
 end

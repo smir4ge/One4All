@@ -9,7 +9,7 @@ local optionsFrame
 local tabs = {}
 local currentTab = "nameplates"
 
--- Tab definitions (now 9 tabs)
+-- Tab definitions (now 10 tabs)
 local tabData = {
     {
         id = "nameplates",
@@ -46,6 +46,12 @@ local tabData = {
         name = L["DamageMeter"],
         icon = "Interface\\Icons\\Ability_DualWield",
         create = function(parent) Options:CreateDamageMeterTab(parent) end
+    },
+    {
+        id = "booktracker",
+        name = L["BookTracker"],
+        icon = "Interface\\Icons\\INV_Misc_Book_09",
+        create = function(parent) Options:CreateBookTrackerTab(parent) end
     },
     {
         id = "aggro",
@@ -1510,10 +1516,104 @@ function Options:CreateAHScannerTab(parent)
         end
     end
 
-    -- ============================================
-    -- TAB: AGGRO-SCHWELLEN
-    -- ============================================
-    function Options:CreateAggroTab(parent)
+-- ============================================
+-- TAB: BOOK TRACKER
+-- ============================================
+function Options:CreateBookTrackerTab(parent)
+    local y = -10
+
+    local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    header:SetPoint("TOPLEFT", 10, y)
+    header:SetText(L["BookTracker"])
+    y = y - 30
+
+    -- Section: Allgemein
+    y = self:CreateSectionHeader(parent, L["General"], 10, y)
+    y = y - 10
+
+    -- Checkbox: Enable BookTracker
+    y = self:CreateCheckbox(parent,
+        "enabled",
+        L["Enable BookTracker"],
+        L["Enable BookTracker Tooltip"],
+        20, y,
+        function(val)
+            db.bookTracker.enabled = val
+            if val then addon.BookTracker:Enable() else addon.BookTracker:Disable() end
+        end
+    )
+    y = y - 30
+
+    -- Checkbox: Show Map Pins
+    y = self:CreateCheckbox(parent,
+        "showMapPins",
+        L["Show Map Pins"],
+        L["Show Map Pins Tooltip"],
+        20, y,
+        function(val) db.bookTracker.showMapPins = val; if addon.BookTracker then addon.BookTracker:UpdateMapPins() end end
+    )
+    y = y - 30
+
+    -- Checkbox: Show Minimap Pins
+    y = self:CreateCheckbox(parent,
+        "showMinimapPins",
+        L["Show Minimap Pins"],
+        L["Show Minimap Pins Tooltip"],
+        20, y,
+        function(val) db.bookTracker.showMinimapPins = val; if addon.BookTracker then addon.BookTracker:UpdateMinimapPins() end end
+    )
+    y = y - 30
+
+    -- Checkbox: Show Route
+    y = self:CreateCheckbox(parent,
+        "showRoute",
+        L["Show Route"],
+        L["Show Route Tooltip"],
+        20, y,
+        function(val) db.bookTracker.showRoute = val; if addon.BookTracker then addon.BookTracker:ToggleRouteDisplay() end end
+    )
+    y = y - 40
+
+    -- Section: Buch-Liste
+    y = self:CreateSectionHeader(parent, L["Book List"], 10, y)
+    y = y - 10
+
+    local openBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    openBtn:SetPoint("TOPLEFT", 20, y)
+    openBtn:SetSize(180, 28)
+    openBtn:SetText(L["Open Book Tracker"])
+    openBtn:SetScript("OnClick", function()
+        if addon.BookTracker then addon.BookTracker:Toggle() end
+    end)
+
+    local routeBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    routeBtn:SetPoint("LEFT", openBtn, "RIGHT", 10, 0)
+    routeBtn:SetSize(180, 28)
+    routeBtn:SetText(L["Toggle Route"])
+    routeBtn:SetScript("OnClick", function()
+        if addon.BookTracker then addon.BookTracker:ToggleRouteDisplay() end
+    end)
+
+    y = y - 50
+
+    parent.Refresh = function() self:RefreshBookTrackerTab(parent) end
+end
+
+function Options:RefreshBookTrackerTab(parent)
+    local bdb = db.bookTracker
+    for _, child in ipairs({parent:GetChildren()}) do
+        if child:GetObjectType() == "CheckButton" and child.settingKey then
+            child:SetChecked(bdb[child.settingKey])
+        elseif child:GetObjectType() == "Slider" and child.settingKey then
+            child:SetValue(bdb[child.settingKey])
+        end
+    end
+end
+
+-- ============================================
+-- TAB: AGGRO-SCHWELLEN
+-- ============================================
+function Options:CreateAggroTab(parent)
     local y = -10
     
     local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
