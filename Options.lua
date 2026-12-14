@@ -2,35 +2,42 @@
 local addonName, addon = ...
 addon.Options = addon.Options or {}
 local Options = addon.Options
+local L = addon.GetLocaleString
 
 local db -- reference to addon.db.profile
 local optionsFrame
 local tabs = {}
 local currentTab = "nameplates"
 
--- Tab definitions
+-- Tab definitions (now 5 tabs)
 local tabData = {
     {
         id = "nameplates",
-        name = "Namensplaketten",
+        name = L["Nameplates"],
         icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01",
         create = function(parent) Options:CreateNameplatesTab(parent) end
     },
     {
+        id = "castbars",
+        name = L["Castbars"],
+        icon = "Interface\\Icons\\Spell_Nature_Lightning",
+        create = function(parent) Options:CreateCastbarsTab(parent) end
+    },
+    {
         id = "aggro",
-        name = "Aggro-Schwellen",
+        name = L["Aggro Thresholds"],
         icon = "Interface\\Icons\\Spell_Shadow_ShadowWordPain",
         create = function(parent) Options:CreateAggroTab(parent) end
     },
     {
         id = "general",
-        name = "Allgemein",
+        name = L["General"],
         icon = "Interface\\Icons\\INV_Misc_Gear_01",
         create = function(parent) Options:CreateGeneralTab(parent) end
     },
     {
         id = "profiles",
-        name = "Profile",
+        name = L["Profiles"],
         icon = "Interface\\Icons\\INV_Misc_GroupLooking",
         create = function(parent) Options:CreateProfilesTab(parent) end
     }
@@ -54,7 +61,7 @@ function Options:CreateMainFrame()
     optionsFrame:Hide()
     optionsFrame.title = optionsFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     optionsFrame.title:SetPoint("TOP", 0, -8)
-    optionsFrame.title:SetText("|cff00ff00One4All|r - Konfiguration")
+    optionsFrame.title:SetText("|cff00ff00One4All|r - " .. L["Configuration"])
     
     -- Close button (already from BasicFrameTemplateWithInset)
     optionsFrame.CloseButton:SetScript("OnClick", function() optionsFrame:Hide() end)
@@ -168,18 +175,18 @@ function Options:CreateNameplatesTab(parent)
     -- Header
     local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     header:SetPoint("TOPLEFT", 10, y)
-    header:SetText("Namensplaketten-Einstellungen")
+    header:SetText(L["Nameplates"])
     y = y - 30
     
     -- Section: Anzeige
-    y = self:CreateSectionHeader(parent, "Anzeige", 10, y)
+    y = self:CreateSectionHeader(parent, L["Display"], 10, y)
     y = y - 10
     
     -- Checkbox: Aggro %
     y = self:CreateCheckbox(parent, 
         "showAggroPercent", 
-        "Aggro-Prozent anzeigen",
-        "Zeigt den aktuellen Aggro-Wert in Prozent über der Namensplakette an",
+        L["Show Aggro Percent"],
+        L["Show Aggro Percent Tooltip"],
         20, y,
         function(val) db.nameplates.showAggroPercent = val; addon.Nameplates:UpdateAllNameplates() end
     )
@@ -188,8 +195,8 @@ function Options:CreateNameplatesTab(parent)
     -- Checkbox: Health Numbers
     y = self:CreateCheckbox(parent,
         "showHealthNumbers",
-        "Lebenspunkte als Zahlen anzeigen",
-        "Zeigt aktuelle/maximale Lebenspunkte als formatierte Zahlen (z.B. 1.2M / 5.0M)",
+        L["Show Health Numbers"],
+        L["Show Health Numbers Tooltip"],
         20, y,
         function(val) db.nameplates.showHealthNumbers = val; addon.Nameplates:UpdateAllNameplates() end
     )
@@ -198,8 +205,8 @@ function Options:CreateNameplatesTab(parent)
     -- Checkbox: Health Percent
     y = self:CreateCheckbox(parent,
         "showHealthPercent",
-        "Lebenspunkte als Prozent anzeigen",
-        "Zeigt die Lebenspunkte zusätzlich als Prozentwert in Klammern (z.B. (24%))",
+        L["Show Health Percent"],
+        L["Show Health Percent Tooltip"],
         20, y,
         function(val) db.nameplates.showHealthPercent = val; addon.Nameplates:UpdateAllNameplates() end
     )
@@ -208,8 +215,8 @@ function Options:CreateNameplatesTab(parent)
     -- Checkbox: Stack Nameplates
     y = self:CreateCheckbox(parent,
         "stackNameplates",
-        "Namensplaketten im Kampf stapeln",
-        "Stapelt alle gegnerischen Namensplaketten im Kampf vertikal übereinander (nicht überlappend, klickbar)",
+        L["Stack Nameplates in Combat"],
+        L["Stack Nameplates Tooltip"],
         20, y,
         function(val) db.nameplates.stackNameplates = val; addon.Nameplates:UpdateAllNameplates() end
     )
@@ -218,8 +225,8 @@ function Options:CreateNameplatesTab(parent)
     -- Slider: Stack Offset
     y = self:CreateSlider(parent,
         "stackOffset",
-        "Stapel-Abstand (Pixel)",
-        "Vertikaler Abstand zwischen gestapelten Namensplaketten",
+        L["Stack Offset"],
+        L["Stack Offset Tooltip"],
         20, y,
         20, 100, 5,
         function(val) db.nameplates.stackOffset = val; addon.Nameplates:UpdateAllNameplates() end
@@ -227,14 +234,14 @@ function Options:CreateNameplatesTab(parent)
     y = y - 40
     
     -- Section: Erscheinungsbild
-    y = self:CreateSectionHeader(parent, "Erscheinungsbild", 10, y)
+    y = self:CreateSectionHeader(parent, L["Appearance"], 10, y)
     y = y - 10
     
     -- Dropdown: Font
     y = self:CreateDropdown(parent,
         "nameplateFont",
-        "Schriftart",
-        "Schriftart für die Zusatztexte auf Namensplaketten",
+        L["Font"],
+        L["Font Tooltip"],
         20, y,
         {"GameFontNormalSmall", "GameFontNormal", "GameFontNormalLarge", "NumberFontNormalSmall", "NumberFontNormal"},
         function(val) db.nameplates.nameplateFont = val; addon.Nameplates:UpdateAllNameplates() end
@@ -244,8 +251,8 @@ function Options:CreateNameplatesTab(parent)
     -- Color pickers for text colors
     y = self:CreateColorPicker(parent,
         "aggroTextColor",
-        "Aggro-Text Farbe (Standard)",
-        "Standardfarbe für Aggro-Text wenn keine Bedrohung vorliegt",
+        L["Aggro Text Color"],
+        L["Aggro Text Color Tooltip"],
         20, y,
         function(r,g,b) db.nameplates.aggroTextColor = {r,g,b}; addon.Nameplates:UpdateAllNameplates() end
     )
@@ -253,22 +260,22 @@ function Options:CreateNameplatesTab(parent)
     
     y = self:CreateColorPicker(parent,
         "healthTextColor",
-        "Lebenspunkte-Text Farbe",
-        "Farbe für die Lebenspunkte-Anzeige",
+        L["Health Text Color"],
+        L["Health Text Color Tooltip"],
         20, y,
         function(r,g,b) db.nameplates.healthTextColor = {r,g,b}; addon.Nameplates:UpdateAllNameplates() end
     )
     y = y - 40
     
     -- Section: Verhalten
-    y = self:CreateSectionHeader(parent, "Verhalten", 10, y)
+    y = self:CreateSectionHeader(parent, L["Behavior"], 10, y)
     y = y - 10
     
     -- Checkbox: Only in Combat
     y = self:CreateCheckbox(parent,
         "onlyInCombat",
-        "Nur im Kampf anzeigen",
-        "Blendet die Zusatzinformationen außerhalb des Kampfes aus",
+        L["Only In Combat"],
+        L["Only In Combat Tooltip"],
         20, y,
         function(val) db.nameplates.onlyInCombat = val; addon.Nameplates:UpdateAllNameplates() end
     )
@@ -277,8 +284,8 @@ function Options:CreateNameplatesTab(parent)
     -- Checkbox: Click Through
     y = self:CreateCheckbox(parent,
         "clickThrough",
-        "Klick-Durchreichung deaktivieren",
-        "Macht gestapelte Namensplaketten klickbar (Linksklick = Ziel auswählen)",
+        L["Click Through"],
+        L["Click Through Tooltip"],
         20, y,
         function(val) db.nameplates.clickThrough = val; addon.Nameplates:UpdateAllNameplates() end
     )
@@ -287,8 +294,8 @@ function Options:CreateNameplatesTab(parent)
     -- Checkbox: Show on Friendly
     y = self:CreateCheckbox(parent,
         "showOnFriendly",
-        "Auch bei freundlichen Einheiten anzeigen",
-        "Aktiviert die Anzeigen auch für freundliche Namensplaketten (Standard: nur Gegner)",
+        L["Show On Friendly"],
+        L["Show On Friendly Tooltip"],
         20, y,
         function(val) db.nameplates.showOnFriendly = val; addon.Nameplates:UpdateAllNameplates() end
     )
@@ -298,7 +305,6 @@ function Options:CreateNameplatesTab(parent)
 end
 
 function Options:RefreshNameplatesTab(parent)
-    -- Update checkbox states
     for _, child in ipairs({parent:GetChildren()}) do
         if child:GetObjectType() == "CheckButton" and child.settingKey then
             child:SetChecked(db.nameplates[child.settingKey])
@@ -309,21 +315,201 @@ function Options:RefreshNameplatesTab(parent)
 end
 
 -- ============================================
--- TAB 2: AGGRO-SCHWELLEN
+-- TAB 2: CASTBARS
+-- ============================================
+function Options:CreateCastbarsTab(parent)
+    local y = -10
+    
+    local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    header:SetPoint("TOPLEFT", 10, y)
+    header:SetText(L["Castbars"])
+    y = y - 30
+    
+    -- Section: Allgemein
+    y = self:CreateSectionHeader(parent, L["General"], 10, y)
+    y = y - 10
+    
+    -- Checkbox: Enable Castbars
+    y = self:CreateCheckbox(parent,
+        "enabled",
+        L["Enable Castbars"],
+        L["Enable Castbars Tooltip"],
+        20, y,
+        function(val) 
+            db.castbars.enabled = val
+            if val then addon.Castbars:Enable() else addon.Castbars:Disable() end
+        end
+    )
+    y = y - 30
+    
+    -- Checkbox: Hide Blizzard Castbars
+    y = self:CreateCheckbox(parent,
+        "hideBlizzardCastbars",
+        L["Hide Blizzard Castbars"],
+        L["Hide Blizzard Castbars Tooltip"],
+        20, y,
+        function(val) 
+            db.castbars.hideBlizzardCastbars = val
+            addon.Castbars:RefreshAll()
+        end
+    )
+    y = y - 30
+    
+    -- Slider: Height
+    y = self:CreateSlider(parent,
+        "height",
+        L["Castbar Height"],
+        L["Castbar Height Tooltip"],
+        20, y,
+        4, 30, 1,
+        function(val) db.castbars.height = val; addon.Castbars:RefreshAll() end
+    )
+    y = y - 40
+    
+    -- Slider: Width
+    y = self:CreateSlider(parent,
+        "width",
+        L["Castbar Width"],
+        L["Castbar Width Tooltip"],
+        20, y,
+        0, 300, 10,
+        function(val) db.castbars.width = val; addon.Castbars:RefreshAll() end
+    )
+    y = y - 40
+    
+    -- Dropdown: Position
+    y = self:CreateDropdown(parent,
+        "position",
+        L["Castbar Position"],
+        L["Castbar Position Tooltip"],
+        20, y,
+        {"Below", "Above", "Attached"},
+        function(val) db.castbars.position = val; addon.Castbars:RefreshAll() end
+    )
+    y = y - 40
+    
+    -- Section: Anzeige
+    y = self:CreateSectionHeader(parent, L["Display"], 10, y)
+    y = y - 10
+    
+    -- Checkbox: Show Cast Time
+    y = self:CreateCheckbox(parent,
+        "showCastTime",
+        L["Show Cast Time"],
+        L["Show Cast Time Tooltip"],
+        20, y,
+        function(val) db.castbars.showCastTime = val end
+    )
+    y = y - 30
+    
+    -- Checkbox: Show Spell Icon
+    y = self:CreateCheckbox(parent,
+        "showSpellIcon",
+        L["Show Spell Icon"],
+        L["Show Spell Icon Tooltip"],
+        20, y,
+        function(val) db.castbars.showSpellIcon = val; addon.Castbars:RefreshAll() end
+    )
+    y = y - 30
+    
+    -- Checkbox: Show Shield Icon
+    y = self:CreateCheckbox(parent,
+        "showShieldIcon",
+        L["Show Shield Icon"],
+        L["Show Shield Icon Tooltip"],
+        20, y,
+        function(val) db.castbars.showShieldIcon = val; addon.Castbars:RefreshAll() end
+    )
+    y = y - 40
+    
+    -- Section: Farben
+    y = self:CreateSectionHeader(parent, L["Castbar Colors"], 10, y)
+    y = y - 10
+    
+    y = self:CreateColorPicker(parent,
+        "casting",
+        L["Color Casting"],
+        L["Color Casting Tooltip"],
+        20, y,
+        function(r,g,b) db.castbars.colors.casting = {r,g,b}; addon.Castbars:RefreshAll() end
+    )
+    y = y - 35
+    
+    y = self:CreateColorPicker(parent,
+        "channeling",
+        L["Color Channeling"],
+        L["Color Channeling Tooltip"],
+        20, y,
+        function(r,g,b) db.castbars.colors.channeling = {r,g,b}; addon.Castbars:RefreshAll() end
+    )
+    y = y - 35
+    
+    y = self:CreateColorPicker(parent,
+        "uninterruptible",
+        L["Color Uninterruptible"],
+        L["Color Uninterruptible Tooltip"],
+        20, y,
+        function(r,g,b) db.castbars.colors.uninterruptible = {r,g,b}; addon.Castbars:RefreshAll() end
+    )
+    y = y - 35
+    
+    -- Section: Erscheinungsbild
+    y = self:CreateSectionHeader(parent, L["Appearance"], 10, y)
+    y = y - 10
+    
+    y = self:CreateDropdown(parent,
+        "font",
+        L["Castbar Font"],
+        L["Castbar Font Tooltip"],
+        20, y,
+        {"GameFontNormalSmall", "GameFontNormal", "GameFontNormalLarge", "NumberFontNormalSmall", "NumberFontNormal"},
+        function(val) db.castbars.font = val; addon.Castbars:RefreshAll() end
+    )
+    y = y - 40
+    
+    y = self:CreateDropdown(parent,
+        "texture",
+        L["Castbar Texture"],
+        L["Castbar Texture Tooltip"],
+        20, y,
+        {"Interface\\TargetingFrame\\UI-StatusBar", "Interface\\PaperDollInfoFrame\\UI-Character-Skills-Bar", "Interface\\RaidFrame\\Raid-Bar-Hp-Fill", "Interface\\Buttons\\WHITE8x8"},
+        function(val) db.castbars.texture = val; addon.Castbars:RefreshAll() end
+    )
+    
+    parent.Refresh = function() self:RefreshCastbarsTab(parent) end
+end
+
+function Options:RefreshCastbarsTab(parent)
+    local cdb = db.castbars
+    for _, child in ipairs({parent:GetChildren()}) do
+        if child:GetObjectType() == "CheckButton" and child.settingKey then
+            if child.settingKey == "enabled" or child.settingKey == "hideBlizzardCastbars" then
+                child:SetChecked(cdb[child.settingKey])
+            else
+                child:SetChecked(cdb[child.settingKey])
+            end
+        elseif child:GetObjectType() == "Slider" and child.settingKey then
+            child:SetValue(cdb[child.settingKey])
+        end
+    end
+end
+
+-- ============================================
+-- TAB 3: AGGRO-SCHWELLEN
 -- ============================================
 function Options:CreateAggroTab(parent)
     local y = -10
     
     local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     header:SetPoint("TOPLEFT", 10, y)
-    header:SetText("Aggro-Schwellenwerte & Farben")
+    header:SetText(L["Aggro Thresholds"])
     y = y - 30
     
     -- Low Threshold
     y = self:CreateSlider(parent,
         "lowThreshold",
-        "Niedriger Schwellenwert (%)",
-        "Ab diesem Wert wechselt die Farbe von Grün zu Gelb",
+        L["Low Threshold"],
+        L["Low Threshold Tooltip"],
         20, y,
         10, 90, 5,
         function(val) db.aggro.lowThreshold = val; addon.Nameplates:UpdateAllNameplates() end
@@ -333,8 +519,8 @@ function Options:CreateAggroTab(parent)
     -- High Threshold
     y = self:CreateSlider(parent,
         "highThreshold",
-        "Hoher Schwellenwert (%)",
-        "Ab diesem Wert wechselt die Farbe von Gelb zu Rot",
+        L["High Threshold"],
+        L["High Threshold Tooltip"],
         20, y,
         10, 99, 5,
         function(val) db.aggro.highThreshold = val; addon.Nameplates:UpdateAllNameplates() end
@@ -344,8 +530,8 @@ function Options:CreateAggroTab(parent)
     -- Color pickers
     y = self:CreateColorPicker(parent,
         "lowColor",
-        "Farbe: Niedrig (Sicher)",
-        "Farbe wenn Aggro unter niedrigem Schwellenwert",
+        L["Color Low"],
+        L["Color Low Tooltip"],
         20, y,
         function(r,g,b) db.aggro.colors.low = {r,g,b}; addon.Nameplates:UpdateAllNameplates() end
     )
@@ -353,8 +539,8 @@ function Options:CreateAggroTab(parent)
     
     y = self:CreateColorPicker(parent,
         "mediumColor",
-        "Farbe: Mittel (Warnung)",
-        "Farbe wenn Aggro zwischen niedrigem und hohem Schwellenwert",
+        L["Color Medium"],
+        L["Color Medium Tooltip"],
         20, y,
         function(r,g,b) db.aggro.colors.medium = {r,g,b}; addon.Nameplates:UpdateAllNameplates() end
     )
@@ -362,8 +548,8 @@ function Options:CreateAggroTab(parent)
     
     y = self:CreateColorPicker(parent,
         "highColor",
-        "Farbe: Hoch (Gefahr)",
-        "Farbe wenn Aggro über hohem Schwellenwert",
+        L["Color High"],
+        L["Color High Tooltip"],
         20, y,
         function(r,g,b) db.aggro.colors.high = {r,g,b}; addon.Nameplates:UpdateAllNameplates() end
     )
@@ -372,7 +558,7 @@ function Options:CreateAggroTab(parent)
     -- Preview
     local previewLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     previewLabel:SetPoint("TOPLEFT", 20, y)
-    previewLabel:SetText("Vorschau:")
+    previewLabel:SetText(L["Preview"])
     y = y - 25
     
     local previewFrame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
@@ -406,25 +592,31 @@ function Options:RefreshAggroTab(parent)
 end
 
 -- ============================================
--- TAB 3: ALLGEMEIN
+-- TAB 4: ALLGEMEIN
 -- ============================================
 function Options:CreateGeneralTab(parent)
     local y = -10
     
     local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     header:SetPoint("TOPLEFT", 10, y)
-    header:SetText("Allgemeine Einstellungen")
+    header:SetText(L["General"])
     y = y - 30
     
     -- Enable/Disable Addon
     y = self:CreateCheckbox(parent,
         "enabled",
-        "Addon aktivieren",
-        "Schaltet das gesamte Addon ein/aus",
+        L["Enable Addon"],
+        L["Enable Addon Tooltip"],
         20, y,
         function(val) 
             db.enabled = val
-            if val then addon.Nameplates:Enable() else addon.Nameplates:Disable() end
+            if val then 
+                addon.Nameplates:Enable() 
+                addon.Castbars:Enable()
+            else 
+                addon.Nameplates:Disable() 
+                addon.Castbars:Disable()
+            end
         end
     )
     y = y - 30
@@ -432,8 +624,8 @@ function Options:CreateGeneralTab(parent)
     -- Debug Mode
     y = self:CreateCheckbox(parent,
         "debugMode",
-        "Debug-Modus",
-        "Zeigt Debug-Informationen im Chat-Fenster an",
+        L["Debug Mode"],
+        L["Debug Mode Tooltip"],
         20, y,
         function(val) db.debugMode = val end
     )
@@ -442,10 +634,40 @@ function Options:CreateGeneralTab(parent)
     -- Lock Nameplates
     y = self:CreateCheckbox(parent,
         "lockNameplates",
-        "Namensplaketten position sperren",
-        "Verhindert versehentliches Verschieben der Namensplaketten",
+        L["Lock Nameplates"],
+        L["Lock Nameplates Tooltip"],
         20, y,
         function(val) db.lockNameplates = val end
+    )
+    y = y - 40
+    
+    -- Character/Spec Profile Settings
+    y = self:CreateSectionHeader(parent, L["Profiles"], 10, y)
+    y = y - 10
+    
+    -- Checkbox: Use Character Profile
+    y = self:CreateCheckbox(parent,
+        "useCharProfile",
+        "Charakter-spezifisches Profil",
+        "Verwendet ein separates Profil für diesen Charakter",
+        20, y,
+        function(val) 
+            db.useCharProfile = val
+            if val then addon:SwitchToCharSpecProfile() end
+        end
+    )
+    y = y - 30
+    
+    -- Checkbox: Use Spec Profile
+    y = self:CreateCheckbox(parent,
+        "useSpecProfile",
+        "Spezialisierung-spezifisches Profil",
+        "Verwendet ein separates Profil für die aktuelle Spezialisierung",
+        20, y,
+        function(val) 
+            db.useSpecProfile = val
+            if val then addon:SwitchToCharSpecProfile() end
+        end
     )
     y = y - 40
     
@@ -453,16 +675,16 @@ function Options:CreateGeneralTab(parent)
     local resetBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     resetBtn:SetPoint("TOPLEFT", 20, y)
     resetBtn:SetSize(180, 28)
-    resetBtn:SetText("Auf Standardwerte zurücksetzen")
+    resetBtn:SetText(L["Reset Settings"])
     resetBtn:SetScript("OnClick", function()
         StaticPopup_Show("ONE4ALL_RESET_CONFIRM")
     end)
     
     -- Register static popup
     StaticPopupDialogs["ONE4ALL_RESET_CONFIRM"] = {
-        text = "Alle Einstellungen auf Standardwerte zurücksetzen?",
-        button1 = "Ja",
-        button2 = "Nein",
+        text = L["Are you sure you want to reset all settings?"],
+        button1 = L["Yes"],
+        button2 = L["No"],
         OnAccept = function()
             addon:ResetSettings()
             self:RefreshAllTabs()
@@ -478,31 +700,127 @@ function Options:CreateGeneralTab(parent)
     -- Version info
     local versionText = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     versionText:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 10, 10)
-    versionText:SetText("One4All v" .. (addon.version or "1.1.0") .. " | WoW Forever / Classic Era")
+    versionText:SetText(L["Version Info"]:format(addon.version or "1.2.0"))
 end
 
 -- ============================================
--- TAB 4: PROFILE
+-- TAB 5: PROFILE
 -- ============================================
 function Options:CreateProfilesTab(parent)
     local y = -10
     
     local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     header:SetPoint("TOPLEFT", 10, y)
-    header:SetText("Profil-Verwaltung")
+    header:SetText(L["Profiles"])
     y = y - 30
     
     -- Current profile display
     local currentProfileText = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     currentProfileText:SetPoint("TOPLEFT", 20, y)
-    currentProfileText:SetText("Aktuelles Profil: |cffffffff" .. (One4AllDB.currentProfile or "Default") .. "|r")
+    currentProfileText:SetText(L["Current Profile"]:format("|cffffffff" .. (One4AllDB.currentProfile or "Default") .. "|r"))
     parent.currentProfileText = currentProfileText
     y = y - 40
+    
+    -- Char/Spec Profile Info
+    local charKey = addon.charKey or (UnitName("player") .. "-" .. GetRealmName())
+    local specIndex = addon.specIndex or (GetSpecialization() or 1)
+    local specName = select(2, GetSpecializationInfo(specIndex)) or "Unbekannt"
+    
+    local charInfoText = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    charInfoText:SetPoint("TOPLEFT", 20, y)
+    charInfoText:SetText("Charakter: |cffffffff" .. charKey .. "|r | Spezialisierung: |cffffffff" .. specName .. " (" .. specIndex .. ")|r")
+    y = y - 30
+    
+    -- Character Profile Assignment
+    y = self:CreateSectionHeader(parent, "Charakter-Profil", 10, y)
+    y = y - 10
+    
+    local charProfileLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    charProfileLabel:SetPoint("TOPLEFT", 20, y)
+    charProfileLabel:SetText("Profil für diesen Charakter:")
+    y = y - 25
+    
+    local charProfileDropdown = CreateFrame("Frame", nil, parent, "UIDropDownMenuTemplate")
+    charProfileDropdown:SetPoint("TOPLEFT", 20, y)
+    UIDropDownMenu_SetWidth(charProfileDropdown, 200)
+    
+    local function InitializeCharProfileDropdown(self, level)
+        local info = UIDropDownMenu_CreateInfo()
+        info.text = L["Default"]
+        info.value = "Default"
+        info.func = function(button)
+            UIDropDownMenu_SetSelectedValue(charProfileDropdown, button.value)
+            addon:SetCharProfile(button.value)
+        end
+        info.checked = (One4AllDB.charProfiles[charKey] == "Default" or not One4AllDB.charProfiles[charKey])
+        UIDropDownMenu_AddButton(info)
+        
+        for name, _ in pairs(One4AllDB.profiles) do
+            if name ~= "Default" then
+                info.text = name
+                info.value = name
+                info.func = function(button)
+                    UIDropDownMenu_SetSelectedValue(charProfileDropdown, button.value)
+                    addon:SetCharProfile(button.value)
+                end
+                info.checked = (One4AllDB.charProfiles[charKey] == name)
+                UIDropDownMenu_AddButton(info)
+            end
+        end
+    end
+    
+    UIDropDownMenu_Initialize(charProfileDropdown, InitializeCharProfileDropdown)
+    UIDropDownMenu_SetSelectedValue(charProfileDropdown, One4AllDB.charProfiles[charKey] or "Default")
+    
+    y = y - 40
+    
+    -- Spec Profile Assignment
+    y = self:CreateSectionHeader(parent, "Spezialisierung-Profil (Spec " .. specIndex .. ")", 10, y)
+    y = y - 10
+    
+    local specProfileLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    specProfileLabel:SetPoint("TOPLEFT", 20, y)
+    specProfileLabel:SetText("Profil für diese Spezialisierung:")
+    y = y - 25
+    
+    local specProfileDropdown = CreateFrame("Frame", nil, parent, "UIDropDownMenuTemplate")
+    specProfileDropdown:SetPoint("TOPLEFT", 20, y)
+    UIDropDownMenu_SetWidth(specProfileDropdown, 200)
+    
+    local function InitializeSpecProfileDropdown(self, level)
+        local info = UIDropDownMenu_CreateInfo()
+        info.text = L["Default"]
+        info.value = "Default"
+        info.func = function(button)
+            UIDropDownMenu_SetSelectedValue(specProfileDropdown, button.value)
+            addon:SetSpecProfile(specIndex, button.value)
+        end
+        info.checked = (One4AllDB.specProfiles[specIndex] == "Default" or not One4AllDB.specProfiles[specIndex])
+        UIDropDownMenu_AddButton(info)
+        
+        for name, _ in pairs(One4AllDB.profiles) do
+            if name ~= "Default" then
+                info.text = name
+                info.value = name
+                info.func = function(button)
+                    UIDropDownMenu_SetSelectedValue(specProfileDropdown, button.value)
+                    addon:SetSpecProfile(specIndex, button.value)
+                end
+                info.checked = (One4AllDB.specProfiles[specIndex] == name)
+                UIDropDownMenu_AddButton(info)
+            end
+        end
+    end
+    
+    UIDropDownMenu_Initialize(specProfileDropdown, InitializeSpecProfileDropdown)
+    UIDropDownMenu_SetSelectedValue(specProfileDropdown, One4AllDB.specProfiles[specIndex] or "Default")
+    
+    y = y - 50
     
     -- New profile name input
     local nameLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     nameLabel:SetPoint("TOPLEFT", 20, y)
-    nameLabel:SetText("Neues Profil erstellen:")
+    nameLabel:SetText(L["New Profile"])
     y = y - 25
     
     local nameEditBox = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
@@ -515,7 +833,7 @@ function Options:CreateProfilesTab(parent)
     local createBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     createBtn:SetPoint("LEFT", nameEditBox, "RIGHT", 10, 0)
     createBtn:SetSize(100, 28)
-    createBtn:SetText("Erstellen")
+    createBtn:SetText(L["Create"])
     createBtn:SetScript("OnClick", function()
         local name = nameEditBox:GetText()
         if name and name ~= "" then
@@ -528,7 +846,7 @@ function Options:CreateProfilesTab(parent)
     -- Profile list
     local listLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     listLabel:SetPoint("TOPLEFT", 20, y)
-    listLabel:SetText("Verfügbare Profile:")
+    listLabel:SetText(L["Available Profiles"])
     y = y - 30
     
     local scrollFrame = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
@@ -548,8 +866,10 @@ function Options:RefreshProfilesTab(parent)
     
     -- Update current profile text
     if parent.currentProfileText then
-        parent.currentProfileText:SetText("Aktuelles Profil: |cffffffff" .. (One4AllDB.currentProfile or "Default") .. "|r")
+        parent.currentProfileText:SetText(L["Current Profile"]:format("|cffffffff" .. (One4AllDB.currentProfile or "Default") .. "|r"))
     end
+    
+    -- Update char/spec dropdowns (they re-initialize on show)
     
     -- Clear and rebuild profile list
     local scrollChild = parent.profileScrollChild
@@ -563,7 +883,7 @@ function Options:RefreshProfilesTab(parent)
         local btn = CreateFrame("Button", nil, scrollChild, "UIPanelButtonTemplate")
         btn:SetPoint("TOPLEFT", 5, y)
         btn:SetSize(370, 28)
-        local label = name == One4AllDB.currentProfile and "|cff00ff00" .. name .. " (aktiv)|r" or name
+        local label = name == One4AllDB.currentProfile and "|cff00ff00" .. name .. " " .. L["Active"] .. "|r" or name
         btn:SetText(label)
         btn.profileName = name
         btn:SetScript("OnClick", function(self)
@@ -590,9 +910,9 @@ function Options:RefreshProfilesTab(parent)
     
     -- Delete profile popup
     StaticPopupDialogs["ONE4ALL_DELETE_PROFILE"] = {
-        text = "Profil '%s' wirklich löschen?",
-        button1 = "Ja",
-        button2 = "Nein",
+        text = L["Delete Profile Confirm"],
+        button1 = L["Yes"],
+        button2 = L["No"],
         OnAccept = function(self, data)
             Options:DeleteProfile(data)
         end,
@@ -605,12 +925,12 @@ end
 
 function Options:CreateProfile(name)
     if One4AllDB.profiles[name] then
-        print("|cff00ff00One4All|r Profil '" .. name .. "' existiert bereits.")
+        print("|cff00ff00One4All|r " .. L["Profile Exists"]:format(name))
         return
     end
     One4AllDB.profiles[name] = CopyTable(addon.defaults.profile)
-    print("|cff00ff00One4All|r Profil '" .. name .. "' erstellt.")
-    self:RefreshProfilesTab(optionsFrame.contentFrames[4])
+    print("|cff00ff00One4All|r " .. L["Profile Created"]:format(name))
+    self:RefreshProfilesTab(optionsFrame.contentFrames[5])
 end
 
 function Options:SwitchProfile(name)
@@ -619,8 +939,9 @@ function Options:SwitchProfile(name)
     addon.db = One4AllDB.profiles[name]
     db = addon.db.profile
     addon.Nameplates:UpdateAllNameplates()
-    print("|cff00ff00One4All|r Profil gewechselt zu: " .. name)
-    self:RefreshProfilesTab(optionsFrame.contentFrames[4])
+    addon.Castbars:RefreshAll()
+    print("|cff00ff00One4All|r " .. L["Profile Switched"]:format(name))
+    self:RefreshProfilesTab(optionsFrame.contentFrames[5])
     self:RefreshAllTabs()
 end
 
@@ -629,9 +950,20 @@ function Options:DeleteProfile(name)
     if name == One4AllDB.currentProfile then
         self:SwitchProfile("Default")
     end
+    -- Also remove from char/spec assignments
+    for charKey, profileName in pairs(One4AllDB.charProfiles) do
+        if profileName == name then
+            One4AllDB.charProfiles[charKey] = nil
+        end
+    end
+    for specIndex, profileName in pairs(One4AllDB.specProfiles) do
+        if profileName == name then
+            One4AllDB.specProfiles[specIndex] = nil
+        end
+    end
     One4AllDB.profiles[name] = nil
-    print("|cff00ff00One4All|r Profil '" .. name .. "' gelöscht.")
-    self:RefreshProfilesTab(optionsFrame.contentFrames[4])
+    print("|cff00ff00One4All|r " .. L["Profile Deleted"]:format(name))
+    self:RefreshProfilesTab(optionsFrame.contentFrames[5])
 end
 
 -- ============================================
@@ -656,9 +988,19 @@ function Options:CreateCheckbox(parent, key, label, tooltip, x, y, onChange)
     cb.Text:SetText(label)
     cb.settingKey = key
     cb.tooltipText = tooltip
+    cb.isCastbarSetting = (key == "enabled" or key == "hideBlizzardCastbars" or key == "showCastTime" or key == "showSpellIcon" or key == "showShieldIcon")
+    cb.isGeneralSetting = (key == "enabled" or key == "debugMode" or key == "lockNameplates" or key == "useCharProfile" or key == "useSpecProfile")
     cb:SetScript("OnClick", function(self)
         local checked = self:GetChecked()
-        db.nameplates[key] = checked
+        local targetDB = db
+        if self.isCastbarSetting then
+            targetDB = db.castbars
+        elseif self.isGeneralSetting then
+            targetDB = db
+        else
+            targetDB = db.nameplates
+        end
+        targetDB[key] = checked
         if onChange then onChange(checked) end
     end)
     cb:SetScript("OnEnter", function(self)
@@ -667,7 +1009,17 @@ function Options:CreateCheckbox(parent, key, label, tooltip, x, y, onChange)
         GameTooltip:Show()
     end)
     cb:SetScript("OnLeave", GameTooltip_Hide)
-    cb:SetChecked(db.nameplates[key])
+    
+    -- Set initial checked state
+    local targetDB = db
+    if cb.isCastbarSetting then
+        targetDB = db.castbars
+    elseif cb.isGeneralSetting then
+        targetDB = db
+    else
+        targetDB = db.nameplates
+    end
+    cb:SetChecked(targetDB[key])
     return y
 end
 
@@ -683,10 +1035,12 @@ function Options:CreateSlider(parent, key, label, tooltip, x, y, minVal, maxVal,
     slider.High:SetText(tostring(maxVal))
     slider.settingKey = key
     slider.tooltipText = tooltip
+    slider.isCastbarSetting = (key == "height" or key == "width")
     slider:SetScript("OnValueChanged", function(self, value)
         local stepped = math.floor(value / step + 0.5) * step
         self.Value:SetText(stepped)
-        db.nameplates[key] = stepped
+        local targetDB = self.isCastbarSetting and db.castbars or db.nameplates
+        targetDB[key] = stepped
         if onChange then onChange(stepped) end
     end)
     slider:SetScript("OnEnter", function(self)
@@ -695,7 +1049,9 @@ function Options:CreateSlider(parent, key, label, tooltip, x, y, minVal, maxVal,
         GameTooltip:Show()
     end)
     slider:SetScript("OnLeave", GameTooltip_Hide)
-    slider:SetValue(db.nameplates[key] or minVal)
+    
+    local targetDB = slider.isCastbarSetting and db.castbars or db.nameplates
+    slider:SetValue(targetDB[key] or minVal)
     return y
 end
 
@@ -708,6 +1064,9 @@ function Options:CreateDropdown(parent, key, label, tooltip, x, y, items, onChan
     labelText:SetPoint("BOTTOMLEFT", dropdown, "TOPLEFT", 20, 2)
     labelText:SetText(label)
     
+    local isCastbarSetting = (key == "position" or key == "font" or key == "texture")
+    local isGeneralSetting = (key == "useCharProfile" or key == "useSpecProfile")
+    
     local function Initialize(self, level)
         local info = UIDropDownMenu_CreateInfo()
         for _, item in ipairs(items) do
@@ -715,16 +1074,19 @@ function Options:CreateDropdown(parent, key, label, tooltip, x, y, items, onChan
             info.value = item
             info.func = function(button)
                 UIDropDownMenu_SetSelectedValue(dropdown, button.value)
-                db.nameplates[key] = button.value
+                local targetDB = isCastbarSetting and db.castbars or (isGeneralSetting and db or db.nameplates)
+                targetDB[key] = button.value
                 if onChange then onChange(button.value) end
             end
-            info.checked = (db.nameplates[key] == item)
+            local targetDB = isCastbarSetting and db.castbars or (isGeneralSetting and db or db.nameplates)
+            info.checked = (targetDB[key] == item)
             UIDropDownMenu_AddButton(info)
         end
     end
     
     UIDropDownMenu_Initialize(dropdown, Initialize)
-    UIDropDownMenu_SetSelectedValue(dropdown, db.nameplates[key] or items[1])
+    local targetDB = isCastbarSetting and db.castbars or (isGeneralSetting and db or db.nameplates)
+    UIDropDownMenu_SetSelectedValue(dropdown, targetDB[key] or items[1])
     
     return y
 end
@@ -748,12 +1110,24 @@ function Options:CreateColorPicker(parent, key, label, tooltip, x, y, onChange)
     labelText:SetPoint("LEFT", btn, "RIGHT", 8, 0)
     labelText:SetText(label)
     
-    local color = db.aggro and db.aggro.colors and db.aggro.colors[key] or db.nameplates[key] or {1, 1, 1}
+    local isAggroColor = key == "lowColor" or key == "mediumColor" or key == "highColor"
+    local isCastbarColor = key == "casting" or key == "channeling" or key == "uninterruptible"
+    
+    local color
+    if isAggroColor then
+        color = db.aggro.colors[key:gsub("Color$", "")]
+    elseif isCastbarColor then
+        color = db.castbars.colors[key]
+    else
+        color = db.nameplates[key]
+    end
+    color = color or {1, 1, 1}
     texture:SetColorTexture(unpack(color))
     
     btn.tooltipText = tooltip
     btn.settingKey = key
-    btn.isAggroColor = db.aggro and db.aggro.colors and db.aggro.colors[key] ~= nil
+    btn.isAggroColor = isAggroColor
+    btn.isCastbarColor = isCastbarColor
     
     btn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -772,7 +1146,10 @@ function Options:CreateColorPicker(parent, key, label, tooltip, x, y, onChange)
             color = {nr, ng, nb}
             texture:SetColorTexture(nr, ng, nb)
             if self.isAggroColor then
-                db.aggro.colors[key] = {nr, ng, nb}
+                local colorKey = key:gsub("Color$", "")
+                db.aggro.colors[colorKey] = {nr, ng, nb}
+            elseif self.isCastbarColor then
+                db.castbars.colors[key] = {nr, ng, nb}
             else
                 db.nameplates[key] = {nr, ng, nb}
             end
@@ -783,7 +1160,10 @@ function Options:CreateColorPicker(parent, key, label, tooltip, x, y, onChange)
             color = {pr, pg, pb}
             texture:SetColorTexture(pr, pg, pb)
             if self.isAggroColor then
-                db.aggro.colors[key] = {pr, pg, pb}
+                local colorKey = key:gsub("Color$", "")
+                db.aggro.colors[colorKey] = {pr, pg, pb}
+            elseif self.isCastbarColor then
+                db.castbars.colors[key] = {pr, pg, pb}
             else
                 db.nameplates[key] = {pr, pg, pb}
             end
@@ -807,10 +1187,9 @@ function Options:RegisterSlashCommands()
         elseif msg == "reset" then
             StaticPopup_Show("ONE4ALL_RESET_CONFIRM")
         else
-            print("|cff00ff00One4All|r Befehle:")
-            print("  /one4all          - Konfiguration öffnen/schließen")
-            print("  /one4all config   - Konfiguration öffnen")
-            print("  /one4all reset    - Alle Einstellungen zurücksetzen")
+            print("|cff00ff00One4All|r " .. L["Slash Help"])
+            print(L["Slash Config"])
+            print(L["Slash Reset"])
         end
     end
 end

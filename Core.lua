@@ -4,15 +4,44 @@ addon = addon or {}
 _G[addonName] = addon
 
 addon.name = "One4All"
-addon.version = "1.1.0"
+addon.version = "1.2.0"
 addon.events = CreateFrame("Frame")
 
--- Default settings (expanded for full Options UI)
+-- Castbar defaults (defined here to avoid circular dependency)
+local castbarDefaults = {
+    enabled = true,
+    height = 8,
+    width = 0,
+    position = "Below",
+    showCastTime = true,
+    showSpellIcon = true,
+    showShieldIcon = true,
+    hideBlizzardCastbars = true,
+    colors = {
+        casting = {1, 0.7, 0},
+        channeling = {0, 0.5, 1},
+        uninterruptible = {0.8, 0.8, 0.8},
+    },
+    font = "GameFontNormalSmall",
+    texture = "Interface\\TargetingFrame\\UI-StatusBar",
+}
+
+-- Default settings
 addon.defaults = {
     profile = {
         enabled = true,
         debugMode = false,
         lockNameplates = false,
+        -- Character/Spec profile settings
+        useCharProfile = false,
+        useSpecProfile = true,
+        charProfileName = "",
+        specProfileNames = {
+            [1] = "", -- Spec 1
+            [2] = "", -- Spec 2
+            [3] = "", -- Spec 3
+            [4] = "", -- Spec 4
+        },
         nameplates = {
             -- Anzeige
             showAggroPercent = true,
@@ -32,11 +61,12 @@ addon.defaults = {
             lowThreshold = 50,
             highThreshold = 80,
             colors = {
-                low = {0, 1, 0},      -- green
-                medium = {1, 1, 0},   -- yellow
-                high = {1, 0, 0},     -- red
+                low = {0, 1, 0},
+                medium = {1, 1, 0},
+                high = {1, 0, 0},
             }
-        }
+        },
+        castbars = castbarDefaults,
     }
 }
 
@@ -46,15 +76,89 @@ function addon:OnInitialize()
     One4AllDB.profiles = One4AllDB.profiles or {}
     One4AllDB.currentProfile = One4AllDB.currentProfile or "Default"
     
-    if not One4AllDB.profiles[One4AllDB.currentProfile] then
-        One4AllDB.profiles[One4AllDB.currentProfile] = CopyTable(self.defaults.profile)
+    -- Character/Spec profile keys
+    local charKey = UnitName("player") .. "-" .. GetRealmName()
+    local specIndex = GetSpecialization() or 1
+    
+    One4AllDB.charProfiles = One4AllDB.charProfiles or {}
+    One4AllDB.specProfiles = One4AllDB.specProfiles or {}
+    
+    -- Determine active profile
+    local activeProfile = self:GetActiveProfile(charKey, specIndex)
+    
+    if not One4AllDB.profiles[activeProfile] then
+        One4AllDB.profiles[activeProfile] = CopyTable(self.defaults.profile)
     else
         -- Migrate: ensure all default keys exist
-        self:MigrateProfile(One4AllDB.profiles[One4AllDB.currentProfile])
+        self:MigrateProfile(One4AllDB.profiles[activeProfile])
     end
     
-    self.db = One4AllDB.profiles[One4AllDB.currentProfile]
+    -- Set current profile reference
+    One4AllDB.currentProfile = activeProfile
+    self.db = One4AllDB.profiles[activeProfile]
+    
+    -- Store char/spec info for later use
+    self.charKey = charKey
+    self.specIndex = specIndex
+    
     print("|cff00ff00One4All|r v" .. self.version .. " loaded. Type /one4all for options.")
+end
+
+-- Get active profile based on char/spec settings
+function addon:GetActiveProfile(charKey, specIndex)
+    local profile = One4AllDB.profiles[One4AllDB.currentProfile]
+    
+    if profile.useCharProfile and One4AllDB.charProfiles[charKey] then
+        return One4AllDB.charProfiles[charKey]
+    elseif profile.useSpecProfile and One4AllDB.specProfiles[specIndex] then
+        return One4AllDB.specProfiles[specIndex]
+    end
+    
+    return One4AllDB.currentProfile
+end
+
+-- Switch to char/spec profile
+function addon:SwitchToCharSpecProfile()
+    local charKey = self.charKey
+    local specIndex = self.specIndex
+    local profile = self.db.profile
+    
+    local newProfile = self:GetActiveProfile(charKey, specIndex)
+    
+    if newProfile ~= One4AllDB.currentProfile then
+        One4AllDB.currentProfile = newProfile
+        
+        if not One4AllDB.profiles[newProfile] then
+            One4AllDB.profiles[newProfile] = CopyTable(self.defaults.profile)
+        else
+            self:MigrateProfile(One4AllDB.profiles[newProfile])
+        end
+        
+        self.db = One4AllDB.profiles[newProfile]
+        print("|cff00ff00One4All|r " .. L["Profile Switched"]:format(newProfile))
+        
+        -- Refresh all modules
+        if self.Nameplates then self.Nameplates:UpdateAllNameplates() end
+        if self.Castbars then self.Castbars:RefreshAll() end
+        if self.Options then self.Options:RefreshAllTabs() end
+    end
+end
+
+-- Set character profile
+function addon:SetCharProfile(profileName)
+    local charKey = self.charKey
+    One4AllDB.charProfiles[charKey] = profileName
+    if self.db.profile.useCharProfile then
+        self:SwitchToCharSpecProfile()
+    end
+end
+
+-- Set spec profile
+function addon:SetSpecProfile(specIndex, profileName)
+    One4AllDB.specProfiles[specIndex] = profileName
+    if self.db.profile.useSpecProfile then
+        self:SwitchToCharSpecProfile()
+    end
 end
 
 -- Migrate profile to add missing keys from defaults
@@ -89,7 +193,7 @@ function addon:UnregisterEvent(event)
     self.events:UnregisterEvent(event)
 end
 
--- Slash command (handled by Options.lua now, but keep for compatibility)
+-- Slash command
 SLASH_ONE4ALL1 = "/one4all"
 SLASH_ONE4ALL2 = "/14a"
 SlashCmdList["ONE4ALL"] = function(msg)
@@ -144,9 +248,21 @@ addon:RegisterEvent("PLAYER_LOGIN", function(self)
     self:EnableModules()
 end)
 
+-- Handle spec change
+addon:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED", function(self, unit)
+    if unit == "player" then
+        self.specIndex = GetSpecialization() or 1
+        self:SwitchToCharSpecProfile()
+    end
+end)
+
 function addon:EnableModules()
     -- Initialize Nameplates module
     if self.Nameplates and self.Nameplates.Enable then
         self.Nameplates:Enable()
+    end
+    -- Initialize Castbars module
+    if self.Castbars and self.Castbars.Enable then
+        self.Castbars:Enable()
     end
 end
