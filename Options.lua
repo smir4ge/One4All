@@ -9,7 +9,7 @@ local optionsFrame
 local tabs = {}
 local currentTab = "nameplates"
 
--- Tab definitions (now 5 tabs)
+-- Tab definitions (now 6 tabs)
 local tabData = {
     {
         id = "nameplates",
@@ -24,9 +24,15 @@ local tabData = {
         create = function(parent) Options:CreateCastbarsTab(parent) end
     },
     {
+        id = "debuffs",
+        name = L["Debuffs"],
+        icon = "Interface\\Icons\\Spell_Shadow_ShadowWordPain",
+        create = function(parent) Options:CreateDebuffsTab(parent) end
+    },
+    {
         id = "aggro",
         name = L["Aggro Thresholds"],
-        icon = "Interface\\Icons\\Spell_Shadow_ShadowWordPain",
+        icon = "Interface\\Icons\\Spell_Fire_SoulBurn",
         create = function(parent) Options:CreateAggroTab(parent) end
     },
     {
@@ -495,7 +501,393 @@ function Options:RefreshCastbarsTab(parent)
 end
 
 -- ============================================
--- TAB 3: AGGRO-SCHWELLEN
+-- TAB 3: DEBUFFS
+-- ============================================
+function Options:CreateDebuffsTab(parent)
+    local y = -10
+    
+    local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    header:SetPoint("TOPLEFT", 10, y)
+    header:SetText(L["Debuffs"])
+    y = y - 30
+    
+    -- Section: Allgemein
+    y = self:CreateSectionHeader(parent, L["General"], 10, y)
+    y = y - 10
+    
+    -- Checkbox: Enable Debuffs
+    y = self:CreateCheckbox(parent,
+        "enabled",
+        L["Enable Debuffs"],
+        L["Enable Debuffs Tooltip"],
+        20, y,
+        function(val) 
+            db.debuffs.enabled = val
+            if val then addon.Debuffs:Enable() else addon.Debuffs:Disable() end
+        end
+    )
+    y = y - 30
+    
+    -- Slider: Max Icons
+    y = self:CreateSlider(parent,
+        "maxIcons",
+        L["Max Icons"],
+        L["Max Icons Tooltip"],
+        20, y,
+        1, 20, 1,
+        function(val) db.debuffs.maxIcons = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 40
+    
+    -- Slider: Icon Size
+    y = self:CreateSlider(parent,
+        "iconSize",
+        L["Icon Size"],
+        L["Icon Size Tooltip"],
+        20, y,
+        12, 40, 1,
+        function(val) db.debuffs.iconSize = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 40
+    
+    -- Slider: Icon Spacing
+    y = self:CreateSlider(parent,
+        "iconSpacing",
+        L["Icon Spacing"],
+        L["Icon Spacing Tooltip"],
+        20, y,
+        0, 10, 1,
+        function(val) db.debuffs.iconSpacing = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 40
+    
+    -- Dropdown: Growth Direction
+    y = self:CreateDropdown(parent,
+        "growthDirection",
+        L["Growth Direction"],
+        L["Growth Direction Tooltip"],
+        20, y,
+        {"RIGHT", "LEFT", "UP", "DOWN"},
+        function(val) db.debuffs.growthDirection = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 40
+    
+    -- Section: Position
+    y = self:CreateSectionHeader(parent, L["Position"], 10, y)
+    y = y - 10
+    
+    -- Dropdown: Anchor Point
+    y = self:CreateDropdown(parent,
+        "anchorPoint",
+        L["Anchor Point"],
+        L["Anchor Point Tooltip"],
+        20, y,
+        {"TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT"},
+        function(val) db.debuffs.anchorPoint = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 40
+    
+    -- Dropdown: Relative Point
+    y = self:CreateDropdown(parent,
+        "relativePoint",
+        L["Relative Point"],
+        L["Relative Point Tooltip"],
+        20, y,
+        {"TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT"},
+        function(val) db.debuffs.relativePoint = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 40
+    
+    -- Slider: X Offset
+    y = self:CreateSlider(parent,
+        "xOffset",
+        L["X Offset"],
+        L["X Offset Tooltip"],
+        20, y,
+        -50, 50, 1,
+        function(val) db.debuffs.xOffset = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 40
+    
+    -- Slider: Y Offset
+    y = self:CreateSlider(parent,
+        "yOffset",
+        L["Y Offset"],
+        L["Y Offset Tooltip"],
+        20, y,
+        -50, 50, 1,
+        function(val) db.debuffs.yOffset = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 40
+    
+    -- Section: Filter
+    y = self:CreateSectionHeader(parent, L["Filter"], 10, y)
+    y = y - 10
+    
+    -- Checkbox: Only Player Cast
+    y = self:CreateCheckbox(parent,
+        "showOnlyPlayerCast",
+        L["Only Player Cast"],
+        L["Only Player Cast Tooltip"],
+        20, y,
+        function(val) db.debuffs.showOnlyPlayerCast = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 30
+    
+    -- Checkbox: Only Dispellable
+    y = self:CreateCheckbox(parent,
+        "showOnlyDispellable",
+        L["Only Dispellable"],
+        L["Only Dispellable Tooltip"],
+        20, y,
+        function(val) db.debuffs.showOnlyDispellable = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 30
+    
+    -- Dropdown: Filter Mode
+    y = self:CreateDropdown(parent,
+        "filterMode",
+        L["Filter Mode"],
+        L["Filter Mode Tooltip"],
+        20, y,
+        {"None", "Whitelist", "Blacklist"},
+        function(val) db.debuffs.filterMode = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 40
+    
+    -- Custom Spells Section
+    y = self:CreateSectionHeader(parent, L["Custom Spells"], 10, y)
+    y = y - 10
+    
+    local customLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    customLabel:SetPoint("TOPLEFT", 20, y)
+    customLabel:SetText(L["Custom Spells Desc"])
+    customLabel:SetWidth(600)
+    customLabel:SetJustifyH("LEFT")
+    y = y - 20
+    
+    -- Spell ID Input
+    local spellIdLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    spellIdLabel:SetPoint("TOPLEFT", 20, y)
+    spellIdLabel:SetText("Spell ID:")
+    y = y - 25
+    
+    local spellIdEditBox = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    spellIdEditBox:SetPoint("TOPLEFT", 20, y)
+    spellIdEditBox:SetSize(100, 28)
+    spellIdEditBox:SetAutoFocus(false)
+    spellIdEditBox:SetNumeric(true)
+    spellIdEditBox:SetMaxLetters(6)
+    parent.debuffSpellIdEditBox = spellIdEditBox
+    
+    -- Whitelist/Blacklist radio buttons
+    local whitelistBtn = CreateFrame("CheckButton", nil, parent, "UIRadioButtonTemplate")
+    whitelistBtn:SetPoint("LEFT", spellIdEditBox, "RIGHT", 20, 0)
+    whitelistBtn.Text:SetText(L["Whitelist"])
+    whitelistBtn:SetChecked(db.debuffs.customSpellsAction == "whitelist")
+    whitelistBtn:SetScript("OnClick", function(self)
+        self:SetChecked(true)
+        parent.debuffBlacklistBtn:SetChecked(false)
+        db.debuffs.customSpellsAction = "whitelist"
+    end)
+    
+    local blacklistBtn = CreateFrame("CheckButton", nil, parent, "UIRadioButtonTemplate")
+    blacklistBtn:SetPoint("LEFT", whitelistBtn, "RIGHT", 80, 0)
+    blacklistBtn.Text:SetText(L["Blacklist"])
+    parent.debuffBlacklistBtn = blacklistBtn
+    blacklistBtn:SetChecked(db.debuffs.customSpellsAction == "blacklist")
+    blacklistBtn:SetScript("OnClick", function(self)
+        self:SetChecked(true)
+        parent.debuffWhitelistBtn:SetChecked(false)
+        db.debuffs.customSpellsAction = "blacklist"
+    end)
+    parent.debuffWhitelistBtn = whitelistBtn
+    
+    -- Add/Remove buttons
+    local addBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    addBtn:SetPoint("LEFT", blacklistBtn, "RIGHT", 20, 0)
+    addBtn:SetSize(80, 28)
+    addBtn:SetText(L["Add"])
+    addBtn:SetScript("OnClick", function()
+        local spellID = tonumber(spellIdEditBox:GetText())
+        if spellID and spellID > 0 then
+            local action = db.debuffs.customSpellsAction or "whitelist"
+            if action == "whitelist" then
+                addon.Debuffs:AddCustomSpell(spellID, true)
+            else
+                addon.Debuffs:AddCustomSpell(spellID, false)
+            end
+            spellIdEditBox:SetText("")
+            Options:RefreshDebuffsTab(parent)
+        end
+    end)
+    
+    local removeBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    removeBtn:SetPoint("LEFT", addBtn, "RIGHT", 10, 0)
+    removeBtn:SetSize(80, 28)
+    removeBtn:SetText(L["Remove"])
+    removeBtn:SetScript("OnClick", function()
+        local spellID = tonumber(spellIdEditBox:GetText())
+        if spellID and spellID > 0 then
+            addon.Debuffs:RemoveCustomSpell(spellID)
+            spellIdEditBox:SetText("")
+            Options:RefreshDebuffsTab(parent)
+        end
+    end)
+    
+    y = y - 40
+    
+    -- Custom Spells List
+    local listLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    listLabel:SetPoint("TOPLEFT", 20, y)
+    listLabel:SetText(L["Custom Spells List"])
+    y = y - 25
+    
+    local scrollFrame = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+    scrollFrame:SetPoint("TOPLEFT", 20, y)
+    scrollFrame:SetSize(600, 150)
+    
+    local scrollChild = CreateFrame("Frame")
+    scrollChild:SetSize(580, 1)
+    scrollFrame:SetScrollChild(scrollChild)
+    parent.debuffCustomScrollChild = scrollChild
+    
+    y = y - 160
+    
+    -- Section: Appearance
+    y = self:CreateSectionHeader(parent, L["Appearance"], 10, y)
+    y = y - 10
+    
+    -- Checkbox: Show Cooldown
+    y = self:CreateCheckbox(parent,
+        "showCooldown",
+        L["Show Cooldown"],
+        L["Show Cooldown Tooltip"],
+        20, y,
+        function(val) db.debuffs.showCooldown = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 30
+    
+    -- Checkbox: Show Stack Count
+    y = self:CreateCheckbox(parent,
+        "showStackCount",
+        L["Show Stack Count"],
+        L["Show Stack Count Tooltip"],
+        20, y,
+        function(val) db.debuffs.showStackCount = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 30
+    
+    -- Checkbox: Show Border
+    y = self:CreateCheckbox(parent,
+        "showBorder",
+        L["Show Border"],
+        L["Show Border Tooltip"],
+        20, y,
+        function(val) db.debuffs.showBorder = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 30
+    
+    -- Color Picker: Border Color
+    y = self:CreateColorPicker(parent,
+        "borderColor",
+        L["Border Color"],
+        L["Border Color Tooltip"],
+        20, y,
+        function(r,g,b) db.debuffs.borderColor = {r,g,b}; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 35
+    
+    -- Slider: Cooldown Font Size
+    y = self:CreateSlider(parent,
+        "cooldownFontSize",
+        L["Cooldown Font Size"],
+        L["Cooldown Font Size Tooltip"],
+        20, y,
+        8, 18, 1,
+        function(val) db.debuffs.cooldownFontSize = val; addon.Debuffs:RefreshAll() end
+    )
+    y = y - 40
+    
+    -- Slider: Stack Font Size
+    y = self:CreateSlider(parent,
+        "stackFontSize",
+        L["Stack Font Size"],
+        L["Stack Font Size Tooltip"],
+        20, y,
+        8, 18, 1,
+        function(val) db.debuffs.stackFontSize = val; addon.Debuffs:RefreshAll() end
+    )
+    
+    parent.Refresh = function() self:RefreshDebuffsTab(parent) end
+end
+
+function Options:RefreshDebuffsTab(parent)
+    local ddb = db.debuffs
+    for _, child in ipairs({parent:GetChildren()}) do
+        if child:GetObjectType() == "CheckButton" and child.settingKey then
+            if child.settingKey == "enabled" then
+                child:SetChecked(ddb[child.settingKey])
+            else
+                child:SetChecked(ddb[child.settingKey])
+            end
+        elseif child:GetObjectType() == "Slider" and child.settingKey then
+            child:SetValue(ddb[child.settingKey])
+        end
+    end
+    -- Update custom spells list
+    self:UpdateDebuffCustomList(parent)
+end
+
+function Options:UpdateDebuffCustomList(parent)
+    local scrollChild = parent.debuffCustomScrollChild
+    if not scrollChild then return end
+    
+    -- Clear existing
+    for _, child in ipairs({scrollChild:GetChildren()}) do
+        child:Hide()
+        child:SetParent(nil)
+    end
+    
+    local y = -5
+    for spellID, enabled in pairs(db.debuffs.customSpells) do
+        local name, _, icon = GetSpellInfo(spellID)
+        local spellName = name or ("Spell " .. spellID)
+        
+        local btn = CreateFrame("Button", nil, scrollChild)
+        btn:SetPoint("TOPLEFT", 5, y)
+        btn:SetSize(570, 28)
+        
+        -- Icon
+        local iconTex = btn:CreateTexture(nil, "ARTWORK")
+        iconTex:SetPoint("LEFT", 5, 0)
+        iconTex:SetSize(20, 20)
+        iconTex:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+        iconTex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        
+        -- Spell name and ID
+        local text = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        text:SetPoint("LEFT", iconTex, "RIGHT", 5, 0)
+        text:SetText(string.format("%s (ID: %d) - %s", spellName, spellID, enabled and "|cff00ff00Whitelist|r" or "|cffff0000Blacklist|r"))
+        
+        -- Remove button
+        local delBtn = CreateFrame("Button", nil, btn, "UIPanelCloseButton")
+        delBtn:SetPoint("RIGHT", -5, 0)
+        delBtn:SetSize(20, 20)
+        delBtn.spellID = spellID
+        delBtn:SetScript("OnClick", function(self)
+            addon.Debuffs:RemoveCustomSpell(self.spellID)
+            Options:RefreshDebuffsTab(parent)
+        end)
+        
+        y = y - 30
+    end
+    
+    scrollChild:SetHeight(math.max(1, math.abs(y) + 10))
+end
+
+-- ============================================
+-- TAB 4: AGGRO-SCHWELLEN
 -- ============================================
 function Options:CreateAggroTab(parent)
     local y = -10

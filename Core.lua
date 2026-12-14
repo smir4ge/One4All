@@ -4,7 +4,7 @@ addon = addon or {}
 _G[addonName] = addon
 
 addon.name = "One4All"
-addon.version = "1.2.0"
+addon.version = "1.3.0"
 addon.events = CreateFrame("Frame")
 
 -- Castbar defaults (defined here to avoid circular dependency)
@@ -24,6 +24,29 @@ local castbarDefaults = {
     },
     font = "GameFontNormalSmall",
     texture = "Interface\\TargetingFrame\\UI-StatusBar",
+}
+
+-- Debuff defaults
+local debuffDefaults = {
+    enabled = true,
+    maxIcons = 5,
+    iconSize = 20,
+    iconSpacing = 2,
+    growthDirection = "RIGHT",
+    anchorPoint = "BOTTOM",
+    relativePoint = "TOP",
+    xOffset = 0,
+    yOffset = 4,
+    showOnlyDispellable = false,
+    showOnlyPlayerCast = false,
+    filterMode = "Blacklist",
+    customSpells = {},
+    showCooldown = true,
+    showStackCount = true,
+    cooldownFontSize = 11,
+    stackFontSize = 11,
+    borderColor = {0, 0, 0, 1},
+    showBorder = true,
 }
 
 -- Default settings
@@ -67,6 +90,7 @@ addon.defaults = {
             }
         },
         castbars = castbarDefaults,
+        debuffs = debuffDefaults,
     }
 }
 
@@ -140,6 +164,7 @@ function addon:SwitchToCharSpecProfile()
         -- Refresh all modules
         if self.Nameplates then self.Nameplates:UpdateAllNameplates() end
         if self.Castbars then self.Castbars:RefreshAll() end
+        if self.Debuffs then self.Debuffs:RefreshAll() end
         if self.Options then self.Options:RefreshAllTabs() end
     end
 end
@@ -264,5 +289,9 @@ function addon:EnableModules()
     -- Initialize Castbars module
     if self.Castbars and self.Castbars.Enable then
         self.Castbars:Enable()
+    end
+    -- Initialize Debuffs module
+    if self.Debuffs and self.Debuffs.Enable then
+        self.Debuffs:Enable()
     end
 end
