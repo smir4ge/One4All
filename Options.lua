@@ -9,7 +9,7 @@ local optionsFrame
 local tabs = {}
 local currentTab = "nameplates"
 
--- Tab definitions (now 6 tabs)
+-- Tab definitions (now 7 tabs)
 local tabData = {
     {
         id = "nameplates",
@@ -28,6 +28,12 @@ local tabData = {
         name = L["Debuffs"],
         icon = "Interface\\Icons\\Spell_Shadow_ShadowWordPain",
         create = function(parent) Options:CreateDebuffsTab(parent) end
+    },
+    {
+        id = "ahscanner",
+        name = L["AH Scanner"],
+        icon = "Interface\\Icons\\INV_Misc_Coin_01",
+        create = function(parent) Options:CreateAHScannerTab(parent) end
     },
     {
         id = "aggro",
@@ -887,7 +893,219 @@ function Options:UpdateDebuffCustomList(parent)
 end
 
 -- ============================================
--- TAB 4: AGGRO-SCHWELLEN
+-- TAB 4: AH SCANNER
+-- ============================================
+function Options:CreateAHScannerTab(parent)
+    local y = -10
+    
+    local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    header:SetPoint("TOPLEFT", 10, y)
+    header:SetText(L["AH Scanner"])
+    y = y - 30
+    
+    -- Section: Allgemein
+    y = self:CreateSectionHeader(parent, L["General"], 10, y)
+    y = y - 10
+    
+    -- Checkbox: Enable AH Scanner
+    y = self:CreateCheckbox(parent,
+        "enabled",
+        L["Enable AH Scanner"],
+        L["Enable AH Scanner Tooltip"],
+        20, y,
+        function(val) 
+            db.ahScanner.enabled = val
+            if val then addon.AHScanner:Enable() else addon.AHScanner:Disable() end
+        end
+    )
+    y = y - 30
+    
+    -- Checkbox: Auto Scan at AH
+    y = self:CreateCheckbox(parent,
+        "autoScanAtAH",
+        L["Auto Scan At AH"],
+        L["Auto Scan At AH Tooltip"],
+        20, y,
+        function(val) db.ahScanner.autoScanAtAH = val end
+    )
+    y = y - 30
+    
+    -- Checkbox: Show in Tooltip
+    y = self:CreateCheckbox(parent,
+        "showInTooltip",
+        L["Show In Tooltip"],
+        L["Show In Tooltip Tooltip"],
+        20, y,
+        function(val) db.ahScanner.showInTooltip = val end
+    )
+    y = y - 30
+    
+    -- Checkbox: Show Vendor Price
+    y = self:CreateCheckbox(parent,
+        "showVendorPrice",
+        L["Show Vendor Price"],
+        L["Show Vendor Price Tooltip"],
+        20, y,
+        function(val) db.ahScanner.showVendorPrice = val end
+    )
+    y = y - 30
+    
+    -- Checkbox: Show AH Price
+    y = self:CreateCheckbox(parent,
+        "showAHPrice",
+        L["Show AH Price"],
+        L["Show AH Price Tooltip"],
+        20, y,
+        function(val) db.ahScanner.showAHPrice = val end
+    )
+    y = y - 30
+    
+    -- Checkbox: Show Profit
+    y = self:CreateCheckbox(parent,
+        "showProfit",
+        L["Show Profit"],
+        L["Show Profit Tooltip"],
+        20, y,
+        function(val) db.ahScanner.showProfit = val end
+    )
+    y = y - 30
+    
+    -- Checkbox: Show Total Value
+    y = self:CreateCheckbox(parent,
+        "showTotalValue",
+        L["Show Total Value"],
+        L["Show Total Value Tooltip"],
+        20, y,
+        function(val) db.ahScanner.showTotalValue = val end
+    )
+    y = y - 30
+    
+    -- Checkbox: Ignore Soulbound
+    y = self:CreateCheckbox(parent,
+        "ignoreSoulbound",
+        L["Ignore Soulbound"],
+        L["Ignore Soulbound Tooltip"],
+        20, y,
+        function(val) db.ahScanner.ignoreSoulbound = val end
+    )
+    y = y - 30
+    
+    -- Checkbox: Ignore Conjured
+    y = self:CreateCheckbox(parent,
+        "ignoreConjured",
+        L["Ignore Conjured"],
+        L["Ignore Conjured Tooltip"],
+        20, y,
+        function(val) db.ahScanner.ignoreConjured = val end
+    )
+    y = y - 40
+    
+    -- Section: Filter
+    y = self:CreateSectionHeader(parent, L["Filter"], 10, y)
+    y = y - 10
+    
+    -- Dropdown: Min Quality
+    y = self:CreateDropdown(parent,
+        "minQuality",
+        L["Min Quality"],
+        L["Min Quality Tooltip"],
+        20, y,
+        {"Poor (0)", "Common (1)", "Uncommon (2)", "Rare (3)", "Epic (4)", "Legendary (5)"},
+        function(val) 
+            local qualityMap = {["Poor (0)"]=0, ["Common (1)"]=1, ["Uncommon (2)"]=2, ["Rare (3)"]=3, ["Epic (4)"]=4, ["Legendary (5)"]=5}
+            db.ahScanner.minQuality = qualityMap[val] or 1
+        end
+    )
+    y = y - 40
+    
+    -- Slider: Min Item Level
+    y = self:CreateSlider(parent,
+        "minItemLevel",
+        L["Min Item Level"],
+        L["Min Item Level Tooltip"],
+        20, y,
+        0, 500, 10,
+        function(val) db.ahScanner.minItemLevel = val end
+    )
+    y = y - 40
+    
+    -- Dropdown: Price Source
+    y = self:CreateDropdown(parent,
+        "priceSource",
+        L["Price Source"],
+        L["Price Source Tooltip"],
+        20, y,
+        {"market", "minBuyout", "avgPrice"},
+        function(val) db.ahScanner.priceSource = val end
+    )
+    y = y - 40
+    
+    -- Slider: Scan Interval
+    y = self:CreateSlider(parent,
+        "scanInterval",
+        L["Scan Interval"],
+        L["Scan Interval Tooltip"],
+        20, y,
+        1, 10, 1,
+        function(val) db.ahScanner.scanInterval = val end
+    )
+    y = y - 40
+    
+    -- Section: Actions
+    y = self:CreateSectionHeader(parent, L["Actions"], 10, y)
+    y = y - 10
+    
+    -- Scan Button
+    local scanBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    scanBtn:SetPoint("TOPLEFT", 20, y)
+    scanBtn:SetSize(180, 28)
+    scanBtn:SetText(L["Start Scan"])
+    scanBtn:SetScript("OnClick", function()
+        if addon.AHScanner then
+            addon.AHScanner:StartFullScan()
+        end
+    end)
+    
+    -- Clear Cache Button
+    local clearBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    clearBtn:SetPoint("LEFT", scanBtn, "RIGHT", 10, 0)
+    clearBtn:SetSize(180, 28)
+    clearBtn:SetText(L["Clear Cache"])
+    clearBtn:SetScript("OnClick", function()
+        if addon.AHScanner then
+            wipe(addon.AHScanner.GetResults())
+            print("|cff00ff00One4All AH Scanner|r " .. L["Cache Cleared"])
+        end
+    end)
+    
+    y = y - 40
+    
+    -- Status display
+    local statusText = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    statusText:SetPoint("TOPLEFT", 20, y)
+    statusText:SetText(L["Status"] .. ": |cffffffff" .. L["Ready"] .. "|r")
+    parent.ahScannerStatusText = statusText
+    
+    parent.Refresh = function() self:RefreshAHScannerTab(parent) end
+end
+
+function Options:RefreshAHScannerTab(parent)
+    local adb = db.ahScanner
+    for _, child in ipairs({parent:GetChildren()}) do
+        if child:GetObjectType() == "CheckButton" and child.settingKey then
+            if child.settingKey == "enabled" then
+                child:SetChecked(adb[child.settingKey])
+            else
+                child:SetChecked(adb[child.settingKey])
+            end
+        elseif child:GetObjectType() == "Slider" and child.settingKey then
+            child:SetValue(adb[child.settingKey])
+        end
+    end
+end
+
+-- ============================================
+-- TAB 5: AGGRO-SCHWELLEN
 -- ============================================
 function Options:CreateAggroTab(parent)
     local y = -10

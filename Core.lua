@@ -4,7 +4,7 @@ addon = addon or {}
 _G[addonName] = addon
 
 addon.name = "One4All"
-addon.version = "1.3.0"
+addon.version = "1.4.0"
 addon.events = CreateFrame("Frame")
 
 -- Castbar defaults (defined here to avoid circular dependency)
@@ -49,6 +49,23 @@ local debuffDefaults = {
     showBorder = true,
 }
 
+-- AH Scanner defaults
+local ahScannerDefaults = {
+    enabled = true,
+    autoScanAtAH = true,
+    showInTooltip = true,
+    showVendorPrice = true,
+    showAHPrice = true,
+    showProfit = true,
+    minQuality = 1,
+    minItemLevel = 0,
+    scanInterval = 2,
+    priceSource = "market",
+    ignoreSoulbound = true,
+    ignoreConjured = true,
+    showTotalValue = true,
+}
+
 -- Default settings
 addon.defaults = {
     profile = {
@@ -91,6 +108,7 @@ addon.defaults = {
         },
         castbars = castbarDefaults,
         debuffs = debuffDefaults,
+        ahScanner = ahScannerDefaults,
     }
 }
 
@@ -165,6 +183,7 @@ function addon:SwitchToCharSpecProfile()
         if self.Nameplates then self.Nameplates:UpdateAllNameplates() end
         if self.Castbars then self.Castbars:RefreshAll() end
         if self.Debuffs then self.Debuffs:RefreshAll() end
+        if self.AHScanner then self.AHScanner:RefreshAll() end
         if self.Options then self.Options:RefreshAllTabs() end
     end
 end
@@ -293,5 +312,9 @@ function addon:EnableModules()
     -- Initialize Debuffs module
     if self.Debuffs and self.Debuffs.Enable then
         self.Debuffs:Enable()
+    end
+    -- Initialize AH Scanner module
+    if self.AHScanner and self.AHScanner.Enable then
+        self.AHScanner:Enable()
     end
 end
