@@ -9,7 +9,7 @@ local optionsFrame
 local tabs = {}
 local currentTab = "nameplates"
 
--- Tab definitions (now 7 tabs)
+-- Tab definitions (now 9 tabs)
 local tabData = {
     {
         id = "nameplates",
@@ -34,6 +34,18 @@ local tabData = {
         name = L["AH Scanner"],
         icon = "Interface\\Icons\\INV_Misc_Coin_01",
         create = function(parent) Options:CreateAHScannerTab(parent) end
+    },
+    {
+        id = "movemode",
+        name = L["MoveMode"],
+        icon = "Interface\\Icons\\INV_Misc_GroupLooking",
+        create = function(parent) Options:CreateMoveModeTab(parent) end
+    },
+    {
+        id = "damagemeter",
+        name = L["DamageMeter"],
+        icon = "Interface\\Icons\\Ability_DualWield",
+        create = function(parent) Options:CreateDamageMeterTab(parent) end
     },
     {
         id = "aggro",
@@ -1087,27 +1099,421 @@ function Options:CreateAHScannerTab(parent)
     parent.ahScannerStatusText = statusText
     
     parent.Refresh = function() self:RefreshAHScannerTab(parent) end
-end
+    end
 
-function Options:RefreshAHScannerTab(parent)
-    local adb = db.ahScanner
-    for _, child in ipairs({parent:GetChildren()}) do
-        if child:GetObjectType() == "CheckButton" and child.settingKey then
-            if child.settingKey == "enabled" then
-                child:SetChecked(adb[child.settingKey])
-            else
-                child:SetChecked(adb[child.settingKey])
+    function Options:RefreshAHScannerTab(parent)
+        local adb = db.ahScanner
+        for _, child in ipairs({parent:GetChildren()}) do
+            if child:GetObjectType() == "CheckButton" and child.settingKey then
+                if child.settingKey == "enabled" then
+                    child:SetChecked(adb[child.settingKey])
+                else
+                    child:SetChecked(adb[child.settingKey])
+                end
+            elseif child:GetObjectType() == "Slider" and child.settingKey then
+                child:SetValue(adb[child.settingKey])
             end
-        elseif child:GetObjectType() == "Slider" and child.settingKey then
-            child:SetValue(adb[child.settingKey])
         end
     end
-end
 
--- ============================================
--- TAB 5: AGGRO-SCHWELLEN
--- ============================================
-function Options:CreateAggroTab(parent)
+    -- ============================================
+    -- TAB: MOVE MODE
+    -- ============================================
+    function Options:CreateMoveModeTab(parent)
+        local y = -10
+    
+        local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        header:SetPoint("TOPLEFT", 10, y)
+        header:SetText(L["MoveMode"])
+        y = y - 30
+    
+        -- Section: Allgemein
+        y = self:CreateSectionHeader(parent, L["General"], 10, y)
+        y = y - 10
+    
+        -- Checkbox: Enable MoveMode
+        y = self:CreateCheckbox(parent,
+            "enabled",
+            L["Enable MoveMode"],
+            L["Enable MoveMode Tooltip"],
+            20, y,
+            function(val) 
+                db.moveMode.enabled = val
+                if val then addon.MoveMode:Enable() else addon.MoveMode:Disable() end
+            end
+        )
+        y = y - 30
+    
+        -- Checkbox: Show Hidden in MoveMode
+        y = self:CreateCheckbox(parent,
+            "showHiddenInMoveMode",
+            L["Show Hidden In MoveMode"],
+            L["Show Hidden In MoveMode Tooltip"],
+            20, y,
+            function(val) db.moveMode.showHiddenInMoveMode = val end
+        )
+        y = y - 30
+    
+        -- Checkbox: Snap to Grid
+        y = self:CreateCheckbox(parent,
+            "snapToGrid",
+            L["Snap To Grid"],
+            L["Snap To Grid Tooltip"],
+            20, y,
+            function(val) db.moveMode.snapToGrid = val end
+        )
+        y = y - 30
+    
+        -- Slider: Grid Size
+        y = self:CreateSlider(parent,
+            "gridSize",
+            L["Grid Size"],
+            L["Grid Size Tooltip"],
+            20, y,
+            5, 50, 5,
+            function(val) db.moveMode.gridSize = val end
+        )
+        y = y - 40
+    
+        -- Checkbox: Show Coordinates
+        y = self:CreateCheckbox(parent,
+            "showCoordinates",
+            L["Show Coordinates"],
+            L["Show Coordinates Tooltip"],
+            20, y,
+            function(val) db.moveMode.showCoordinates = val end
+        )
+        y = y - 30
+    
+        -- Checkbox: Lock in Combat
+        y = self:CreateCheckbox(parent,
+            "lockInCombat",
+            L["Lock In Combat"],
+            L["Lock In Combat Tooltip"],
+            20, y,
+            function(val) db.moveMode.lockInCombat = val end
+        )
+        y = y - 40
+    
+        -- Section: Registered Frames
+        y = self:CreateSectionHeader(parent, L["Registered Frames"], 10, y)
+        y = y - 10
+    
+        local framesList = addon.MoveMode and addon.MoveMode.GetRegisteredFrames and addon.MoveMode:GetRegisteredFrames() or {}
+        if #framesList > 0 then
+            for _, frameInfo in ipairs(framesList) do
+                local frameText = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                frameText:SetPoint("TOPLEFT", 20, y)
+                local status = frameInfo.hidden and "|cffff0000[Hidden]|r" or "|cff00ff00[Visible]|r"
+                frameText:SetText(string.format("  %s %s (%s)", status, frameInfo.name, frameInfo.category))
+                y = y - 20
+            end
+        else
+            local noFramesText = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+            noFramesText:SetPoint("TOPLEFT", 20, y)
+            noFramesText:SetText(L["No frames registered"])
+            y = y - 20
+        end
+    
+        y = y - 20
+    
+        -- Action buttons
+        local toggleBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+        toggleBtn:SetPoint("TOPLEFT", 20, y)
+        toggleBtn:SetSize(150, 28)
+        toggleBtn:SetText(L["Toggle MoveMode"])
+        toggleBtn:SetScript("OnClick", function()
+            if addon.MoveMode then addon.MoveMode:Toggle() end
+        end)
+    
+        local resetBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+        resetBtn:SetPoint("LEFT", toggleBtn, "RIGHT", 10, 0)
+        resetBtn:SetSize(150, 28)
+        resetBtn:SetText(L["Reset All Positions"])
+        resetBtn:SetScript("OnClick", function()
+            if addon.MoveMode then addon.MoveMode:ResetAllPositions() end
+        end)
+    
+        y = y - 50
+    
+        parent.Refresh = function() self:RefreshMoveModeTab(parent) end
+    end
+
+    function Options:RefreshMoveModeTab(parent)
+        local mdb = db.moveMode
+        for _, child in ipairs({parent:GetChildren()}) do
+            if child:GetObjectType() == "CheckButton" and child.settingKey then
+                child:SetChecked(mdb[child.settingKey])
+            elseif child:GetObjectType() == "Slider" and child.settingKey then
+                child:SetValue(mdb[child.settingKey])
+            end
+        end
+    end
+
+    -- ============================================
+    -- TAB: DAMAGE METER
+    -- ============================================
+    function Options:CreateDamageMeterTab(parent)
+        local y = -10
+    
+        local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        header:SetPoint("TOPLEFT", 10, y)
+        header:SetText(L["DamageMeter"])
+        y = y - 30
+    
+        -- Section: Allgemein
+        y = self:CreateSectionHeader(parent, L["General"], 10, y)
+        y = y - 10
+    
+        -- Checkbox: Enable DamageMeter
+        y = self:CreateCheckbox(parent,
+            "enabled",
+            L["Enable DamageMeter"],
+            L["Enable DamageMeter Tooltip"],
+            20, y,
+            function(val) 
+                db.damageMeter.enabled = val
+                if val then addon.DamageMeter:Enable() else addon.DamageMeter:Disable() end
+            end
+        )
+        y = y - 30
+    
+        -- Checkbox: Show Window
+        y = self:CreateCheckbox(parent,
+            "showWindow",
+            L["Show Window"],
+            L["Show Window Tooltip"],
+            20, y,
+            function(val) 
+                db.damageMeter.showWindow = val
+                if val and addon.DamageMeter then addon.DamageMeter:ToggleWindow() end
+            end
+        )
+        y = y - 30
+    
+        -- Checkbox: Reset on New Fight
+        y = self:CreateCheckbox(parent,
+            "resetOnNewFight",
+            L["Reset On New Fight"],
+            L["Reset On New Fight Tooltip"],
+            20, y,
+            function(val) db.damageMeter.resetOnNewFight = val end
+        )
+        y = y - 30
+    
+        -- Checkbox: Show Pet Damage
+        y = self:CreateCheckbox(parent,
+            "showPetDamage",
+            L["Show Pet Damage"],
+            L["Show Pet Damage Tooltip"],
+            20, y,
+            function(val) db.damageMeter.showPetDamage = val end
+        )
+        y = y - 30
+    
+        -- Checkbox: Merge Pet Damage
+        y = self:CreateCheckbox(parent,
+            "mergePetDamage",
+            L["Merge Pet Damage"],
+            L["Merge Pet Damage Tooltip"],
+            20, y,
+            function(val) db.damageMeter.mergePetDamage = val end
+        )
+        y = y - 30
+    
+        -- Checkbox: Show in Tooltip
+        y = self:CreateCheckbox(parent,
+            "showInTooltip",
+            L["Show In Tooltip"],
+            L["Show In Tooltip Tooltip"],
+            20, y,
+            function(val) db.damageMeter.showInTooltip = val end
+        )
+        y = y - 40
+    
+        -- Section: Display
+        y = self:CreateSectionHeader(parent, L["Display"], 10, y)
+        y = y - 10
+    
+        -- Checkbox: Show DPS
+        y = self:CreateCheckbox(parent,
+            "showDPS",
+            L["Show DPS"],
+            L["Show DPS Tooltip"],
+            20, y,
+            function(val) db.damageMeter.showDPS = val end
+        )
+        y = y - 30
+    
+        -- Checkbox: Show Damage
+        y = self:CreateCheckbox(parent,
+            "showDamage",
+            L["Show Damage"],
+            L["Show Damage Tooltip"],
+            20, y,
+            function(val) db.damageMeter.showDamage = val end
+        )
+        y = y - 30
+    
+        -- Checkbox: Show Percent
+        y = self:CreateCheckbox(parent,
+            "showPercent",
+            L["Show Percent"],
+            L["Show Percent Tooltip"],
+            20, y,
+            function(val) db.damageMeter.showPercent = val end
+        )
+        y = y - 30
+    
+        -- Checkbox: Show Healing
+        y = self:CreateCheckbox(parent,
+            "showHealing",
+            L["Show Healing"],
+            L["Show Healing Tooltip"],
+            20, y,
+            function(val) db.damageMeter.showHealing = val end
+        )
+        y = y - 40
+    
+        -- Slider: Max Entries
+        y = self:CreateSlider(parent,
+            "maxEntries",
+            L["Max Entries"],
+            L["Max Entries Tooltip"],
+            20, y,
+            5, 25, 1,
+            function(val) db.damageMeter.maxEntries = val; if addon.DamageMeter then addon.DamageMeter:RefreshWindow() end end
+        )
+        y = y - 40
+    
+        -- Slider: Window Width
+        y = self:CreateSlider(parent,
+            "windowWidth",
+            L["Window Width"],
+            L["Window Width Tooltip"],
+            20, y,
+            200, 400, 10,
+            function(val) db.damageMeter.windowWidth = val; if addon.DamageMeter and damageWindow then damageWindow:SetWidth(val); addon.DamageMeter:RefreshWindow() end end
+        )
+        y = y - 40
+    
+        -- Slider: Window Height
+        y = self:CreateSlider(parent,
+            "windowHeight",
+            L["Window Height"],
+            L["Window Height Tooltip"],
+            20, y,
+            200, 500, 10,
+            function(val) db.damageMeter.windowHeight = val; if addon.DamageMeter and damageWindow then damageWindow:SetHeight(val); addon.DamageMeter:RefreshWindow() end end
+        )
+        y = y - 40
+    
+        -- Dropdown: Font
+        y = self:CreateDropdown(parent,
+            "font",
+            L["Font"],
+            L["Font Tooltip"],
+            20, y,
+            {"GameFontNormalSmall", "GameFontNormal", "GameFontNormalLarge", "NumberFontNormalSmall", "NumberFontNormal"},
+            function(val) db.damageMeter.font = val; if addon.DamageMeter then addon.DamageMeter:RefreshWindow() end end
+        )
+        y = y - 40
+    
+        -- Dropdown: Texture
+        y = self:CreateDropdown(parent,
+            "texture",
+            L["Texture"],
+            L["Texture Tooltip"],
+            20, y,
+            {"Interface\\TargetingFrame\\UI-StatusBar", "Interface\\PaperDollInfoFrame\\UI-Character-Skills-Bar", "Interface\\RaidFrame\\Raid-Bar-Hp-Fill", "Interface\\Buttons\\WHITE8x8"},
+            function(val) db.damageMeter.texture = val; if addon.DamageMeter then addon.DamageMeter:RefreshWindow() end end
+        )
+        y = y - 40
+    
+        -- Section: Colors
+        y = self:CreateSectionHeader(parent, L["Colors"], 10, y)
+        y = y - 10
+    
+        y = self:CreateColorPicker(parent,
+            "me",
+            L["Color Me"],
+            L["Color Me Tooltip"],
+            20, y,
+            function(r,g,b) db.damageMeter.colors.me = {r,g,b}; if addon.DamageMeter then addon.DamageMeter:RefreshWindow() end end
+        )
+        y = y - 35
+    
+        y = self:CreateColorPicker(parent,
+            "pet",
+            L["Color Pet"],
+            L["Color Pet Tooltip"],
+            20, y,
+            function(r,g,b) db.damageMeter.colors.pet = {r,g,b}; if addon.DamageMeter then addon.DamageMeter:RefreshWindow() end end
+        )
+        y = y - 35
+    
+        y = self:CreateColorPicker(parent,
+            "party",
+            L["Color Party"],
+            L["Color Party Tooltip"],
+            20, y,
+            function(r,g,b) db.damageMeter.colors.party = {r,g,b}; if addon.DamageMeter then addon.DamageMeter:RefreshWindow() end end
+        )
+        y = y - 35
+    
+        y = self:CreateColorPicker(parent,
+            "raid",
+            L["Color Raid"],
+            L["Color Raid Tooltip"],
+            20, y,
+            function(r,g,b) db.damageMeter.colors.raid = {r,g,b}; if addon.DamageMeter then addon.DamageMeter:RefreshWindow() end end
+        )
+        y = y - 35
+    
+        y = self:CreateColorPicker(parent,
+            "other",
+            L["Color Other"],
+            L["Color Other Tooltip"],
+            20, y,
+            function(r,g,b) db.damageMeter.colors.other = {r,g,b}; if addon.DamageMeter then addon.DamageMeter:RefreshWindow() end end
+        )
+    
+        -- Action buttons
+        y = y - 50
+        local toggleBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+        toggleBtn:SetPoint("TOPLEFT", 20, y)
+        toggleBtn:SetSize(150, 28)
+        toggleBtn:SetText(L["Toggle Window"])
+        toggleBtn:SetScript("OnClick", function()
+            if addon.DamageMeter then addon.DamageMeter:ToggleWindow() end
+        end)
+    
+        local resetBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+        resetBtn:SetPoint("LEFT", toggleBtn, "RIGHT", 10, 0)
+        resetBtn:SetSize(150, 28)
+        resetBtn:SetText(L["Reset Current Fight"])
+        resetBtn:SetScript("OnClick", function()
+            if addon.DamageMeter then addon.DamageMeter:ResetCurrentFight() end
+        end)
+    
+        parent.Refresh = function() self:RefreshDamageMeterTab(parent) end
+    end
+
+    function Options:RefreshDamageMeterTab(parent)
+        local ddb = db.damageMeter
+        for _, child in ipairs({parent:GetChildren()}) do
+            if child:GetObjectType() == "CheckButton" and child.settingKey then
+                child:SetChecked(ddb[child.settingKey])
+            elseif child:GetObjectType() == "Slider" and child.settingKey then
+                child:SetValue(ddb[child.settingKey])
+            end
+        end
+    end
+
+    -- ============================================
+    -- TAB: AGGRO-SCHWELLEN
+    -- ============================================
+    function Options:CreateAggroTab(parent)
     local y = -10
     
     local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")

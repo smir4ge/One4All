@@ -4,7 +4,7 @@ addon = addon or {}
 _G[addonName] = addon
 
 addon.name = "One4All"
-addon.version = "1.4.0"
+addon.version = "1.5.0"
 addon.events = CreateFrame("Frame")
 
 -- Castbar defaults (defined here to avoid circular dependency)
@@ -66,6 +66,49 @@ local ahScannerDefaults = {
     showTotalValue = true,
 }
 
+-- MoveMode defaults
+local moveModeDefaults = {
+    enabled = true,
+    showHiddenInMoveMode = true,
+    snapToGrid = false,
+    gridSize = 10,
+    showCoordinates = true,
+    lockInCombat = true,
+    positions = {},
+}
+
+-- DamageMeter defaults
+local damageMeterDefaults = {
+    enabled = true,
+    showWindow = true,
+    windowWidth = 250,
+    windowHeight = 300,
+    maxEntries = 10,
+    showDPS = true,
+    showDamage = true,
+    showPercent = true,
+    showPetDamage = true,
+    mergePetDamage = false,
+    resetOnNewFight = true,
+    resetOnJoinGroup = false,
+    showInTooltip = true,
+    font = "GameFontNormalSmall",
+    texture = "Interface\\TargetingFrame\\UI-StatusBar",
+    backdrop = {
+        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        edgeSize = 12,
+        insets = {left = 3, right = 3, top = 3, bottom = 3},
+    },
+    colors = {
+        me = {0, 1, 0},        -- Green for self
+        pet = {0, 0.8, 1},     -- Cyan for pet
+        party = {1, 1, 0},     -- Yellow for party
+        raid = {1, 0.5, 0},    -- Orange for raid
+        other = {0.7, 0.7, 0.7}, -- Gray for others
+    },
+}
+
 -- Default settings
 addon.defaults = {
     profile = {
@@ -109,6 +152,8 @@ addon.defaults = {
         castbars = castbarDefaults,
         debuffs = debuffDefaults,
         ahScanner = ahScannerDefaults,
+        moveMode = moveModeDefaults,
+        damageMeter = damageMeterDefaults,
     }
 }
 
@@ -184,6 +229,8 @@ function addon:SwitchToCharSpecProfile()
         if self.Castbars then self.Castbars:RefreshAll() end
         if self.Debuffs then self.Debuffs:RefreshAll() end
         if self.AHScanner then self.AHScanner:RefreshAll() end
+        if self.MoveMode then self.MoveMode:RefreshAll() end
+        if self.DamageMeter then self.DamageMeter:RefreshWindow() end
         if self.Options then self.Options:RefreshAllTabs() end
     end
 end
@@ -316,5 +363,13 @@ function addon:EnableModules()
     -- Initialize AH Scanner module
     if self.AHScanner and self.AHScanner.Enable then
         self.AHScanner:Enable()
+    end
+    -- Initialize MoveMode module
+    if self.MoveMode and self.MoveMode.Enable then
+        self.MoveMode:Enable()
+    end
+    -- Initialize DamageMeter module
+    if self.DamageMeter and self.DamageMeter.Enable then
+        self.DamageMeter:Enable()
     end
 end
