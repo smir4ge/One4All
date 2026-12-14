@@ -4,7 +4,7 @@ addon = addon or {}
 _G[addonName] = addon
 
 addon.name = "One4All"
-addon.version = "1.6.0"
+addon.version = "1.7.0"
 addon.events = CreateFrame("Frame")
 
 -- Castbar defaults (defined here to avoid circular dependency)
@@ -118,6 +118,13 @@ local bookTrackerDefaults = {
     foundBooks = {},
 }
 
+-- LevelGuide defaults
+local levelGuideDefaults = {
+    enabled = true,
+    guideMode = "Race", -- "Race" or "Class"
+    showMapRoute = true,
+}
+
 -- Default settings
 addon.defaults = {
     profile = {
@@ -164,6 +171,7 @@ addon.defaults = {
         moveMode = moveModeDefaults,
         damageMeter = damageMeterDefaults,
         bookTracker = bookTrackerDefaults,
+        levelGuide = levelGuideDefaults,
     }
 }
 
@@ -242,6 +250,7 @@ function addon:SwitchToCharSpecProfile()
         if self.MoveMode then self.MoveMode:RefreshAll() end
         if self.DamageMeter then self.DamageMeter:RefreshWindow() end
         if self.BookTracker then self.BookTracker:RefreshBookList() end
+        if self.LevelGuide then self.LevelGuide:RefreshGuide() end
         if self.Options then self.Options:RefreshAllTabs() end
     end
 end
@@ -386,5 +395,9 @@ function addon:EnableModules()
     -- Initialize BookTracker module
     if self.BookTracker and self.BookTracker.Enable then
         self.BookTracker:Enable()
+    end
+    -- Initialize LevelGuide module
+    if self.LevelGuide and self.LevelGuide.Enable then
+        self.LevelGuide:Enable()
     end
 end

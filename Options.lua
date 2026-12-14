@@ -9,7 +9,7 @@ local optionsFrame
 local tabs = {}
 local currentTab = "nameplates"
 
--- Tab definitions (now 10 tabs)
+-- Tab definitions (now 11 tabs)
 local tabData = {
     {
         id = "nameplates",
@@ -52,6 +52,12 @@ local tabData = {
         name = L["BookTracker"],
         icon = "Interface\\Icons\\INV_Misc_Book_09",
         create = function(parent) Options:CreateBookTrackerTab(parent) end
+    },
+    {
+        id = "levelguide",
+        name = L["LevelGuide"],
+        icon = "Interface\\Icons\\INV_Misc_Map_01",
+        create = function(parent) Options:CreateLevelGuideTab(parent) end
     },
     {
         id = "aggro",
@@ -1606,6 +1612,110 @@ function Options:RefreshBookTrackerTab(parent)
             child:SetChecked(bdb[child.settingKey])
         elseif child:GetObjectType() == "Slider" and child.settingKey then
             child:SetValue(bdb[child.settingKey])
+        end
+    end
+end
+
+-- ============================================
+-- TAB: LEVEL GUIDE
+-- ============================================
+function Options:CreateLevelGuideTab(parent)
+    local y = -10
+
+    local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    header:SetPoint("TOPLEFT", 10, y)
+    header:SetText(L["LevelGuide"])
+    y = y - 30
+
+    -- Section: Allgemein
+    y = self:CreateSectionHeader(parent, L["General"], 10, y)
+    y = y - 10
+
+    -- Checkbox: Enable LevelGuide
+    y = self:CreateCheckbox(parent,
+        "enabled",
+        L["Enable LevelGuide"],
+        L["Enable LevelGuide Tooltip"],
+        20, y,
+        function(val)
+            db.levelGuide.enabled = val
+            if val then addon.LevelGuide:Enable() else addon.LevelGuide:Disable() end
+        end
+    )
+    y = y - 30
+
+    -- Dropdown: Guide Mode (Race/Class)
+    local modeLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    modeLabel:SetPoint("TOPLEFT", 20, y)
+    modeLabel:SetText(L["Guide Mode"] .. ":")
+    y = y - 25
+
+    local modeDropdown = CreateFrame("Frame", "LevelGuideOptionsModeDropdown", parent, "UIDropDownMenuTemplate")
+    modeDropdown:SetPoint("TOPLEFT", 20, y)
+    UIDropDownMenu_SetWidth(modeDropdown, 200)
+
+    local function InitializeModeDropdown(self, level)
+        local info = UIDropDownMenu_CreateInfo()
+        for _, mode in ipairs({"Race", "Class"}) do
+            info.text = L[mode]
+            info.value = mode
+            info.func = function(button)
+                db.levelGuide.guideMode = button.value
+                UIDropDownMenu_SetSelectedValue(modeDropdown, button.value)
+                if addon.LevelGuide and levelGuideFrame then addon.LevelGuide:RefreshGuide() end
+            end
+            info.checked = (db.levelGuide.guideMode == mode)
+            UIDropDownMenu_AddButton(info)
+        end
+    end
+
+    UIDropDownMenu_Initialize(modeDropdown, InitializeModeDropdown)
+    UIDropDownMenu_SetSelectedValue(modeDropdown, db.levelGuide.guideMode or "Race")
+
+    y = y - 40
+
+    -- Checkbox: Show Map Route
+    y = self:CreateCheckbox(parent,
+        "showMapRoute",
+        L["Show Map Route"],
+        L["Show Map Route Tooltip"],
+        20, y,
+        function(val) db.levelGuide.showMapRoute = val; if addon.LevelGuide then addon.LevelGuide:ToggleRouteDisplay() end end
+    )
+    y = y - 40
+
+    -- Section: Aktionen
+    y = self:CreateSectionHeader(parent, L["Actions"], 10, y)
+    y = y - 10
+
+    local openBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    openBtn:SetPoint("TOPLEFT", 20, y)
+    openBtn:SetSize(180, 28)
+    openBtn:SetText(L["Open Level Guide"])
+    openBtn:SetScript("OnClick", function()
+        if addon.LevelGuide then addon.LevelGuide:Toggle() end
+    end)
+
+    local routeBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    routeBtn:SetPoint("LEFT", openBtn, "RIGHT", 10, 0)
+    routeBtn:SetSize(180, 28)
+    routeBtn:SetText(L["Toggle Route"])
+    routeBtn:SetScript("OnClick", function()
+        if addon.LevelGuide then addon.LevelGuide:ToggleRouteDisplay() end
+    end)
+
+    y = y - 50
+
+    parent.Refresh = function() self:RefreshLevelGuideTab(parent) end
+end
+
+function Options:RefreshLevelGuideTab(parent)
+    local ldb = db.levelGuide
+    for _, child in ipairs({parent:GetChildren()}) do
+        if child:GetObjectType() == "CheckButton" and child.settingKey then
+            child:SetChecked(ldb[child.settingKey])
+        elseif child:GetObjectType() == "Slider" and child.settingKey then
+            child:SetValue(ldb[child.settingKey])
         end
     end
 end

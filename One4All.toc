@@ -1,8 +1,8 @@
 ## Interface: 11400
 ## Title: One4All
-## Version: 1.6.0
+## Version: 1.7.0
 ## Author: smir4ge
-## Notes: Enhanced nameplates for WoW Forever - Aggro %, Health numbers/%, stackable combat nameplates, castbars, debuff icons, AH price scanner, MoveMode, DamageMeter, BookTracker
+## Notes: Enhanced nameplates for WoW Forever - Aggro %, Health numbers/%, stackable combat nameplates, castbars, debuff icons, AH price scanner, MoveMode, DamageMeter, BookTracker, LevelGuide
 ## SavedVariables: One4AllDB
 
 One4All.toc
@@ -14,5 +14,6 @@ AHScanner.lua
 MoveMode.lua
 DamageMeter.lua
 BookTracker.lua
+LevelGuide.lua
 Locale.lua
 Options.lua
